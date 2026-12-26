@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_bobina.html" import contenido with context %}
+{% block titulo %}Bobina de E{{ e }}{% endblock %}
+{% block contenido %}
+<h1>Bobina de E{{ e }}</h1>
+{% if actual %}
+<p>Ahora: <strong>#{{ actual.id }} {{ actual.nombre }}</strong> ({{ g(actual.restante) }})</p>
+<form method="post" action="{{ url_for('descargar', id_bobina=actual.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="volver" value="extrusores">
+  <button class="boton" type="submit">Dejar vacío</button>
+</form>
+{% endif %}
+<p class="nota">Toca la bobina que has cargado. Descuenta la purga de carga; si te equivocas, se deshace desde su ficha.</p>
+<form class="buscador" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar: nombre, material, caja…" aria-label="Buscar bobina">
+</form>
+{% if filas %}
+<ul class="lista">
+{% for b in filas %}
+  <li><form method="post" action="{{ url_for('cargar', id_bobina=b.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="extrusor" value="{{ e }}"><input type="hidden" name="volver" value="extrusores">
+    <button class="bobina" type="submit">{{ contenido(b, ubicacion=true) }}</button>
+  </form></li>
+{% endfor %}
+</ul>
+{% else %}<p class="nota">Ninguna bobina coincide.</p>{% endif %}
+<p><a href="{{ url_for('extrusores') }}">← Extrusores</a></p>
+{% endblock %}

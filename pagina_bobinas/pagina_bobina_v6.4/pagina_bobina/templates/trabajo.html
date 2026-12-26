@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}Trabajo #{{ t.id }}{% endblock %}
+{% block contenido %}
+<h1>Trabajo #{{ t.id }}</h1>
+<p class="sub">{{ t.archivo or t.nombre or 'sin nombre' }} · {{ origenes.get(t.origen, t.origen) }}</p>
+<p class="{{ 'estado-pendiente' if t.estado == 'pendiente' else 'mensaje' }}">{{ estados_trabajo.get(t.estado, t.estado) }}</p>
+
+{% set r = t.resultado %}{% set c = t.comprobacion %}
+{% if r.get('bloqueos') or (not r and c.get('bloqueos')) %}
+<h2>Bloqueos</h2>
+<ul>{% for x in (r.get('bloqueos') or c.get('bloqueos')) %}<li class="error">{{ x }}</li>{% endfor %}</ul>
+{% endif %}
+{% if r.get('avisos') or (not r and c.get('avisos')) %}
+<h2>Avisos</h2>
+<ul>{% for x in (r.get('avisos') or c.get('avisos')) %}<li>{{ x }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if r.get('movimientos') %}
+<h2>Descuentos {{ 'aplicados' if t.estado in ('aplicado',) else 'calculados' }}</h2>
+<ul>{% for m in r.movimientos %}<li><a href="{{ url_for('ficha', id_bobina=m.bobina) }}">#{{ m.bobina }}</a> (E{{ m.extrusor }}):
+  {% if m.tipo == 'agotar' %}retal agotado, a 0 g sin archivar (gastó {{ g(m.g_medido, 2) }}){% elif m.tipo == 'vaciar' %}vaciar ({{ g(m.g, 2) }}) y archivar{% else %}−{{ g(m.g, 2) }}{% endif %} · {{ m.perfil }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if autorizado %}
+<div class="fila-botones">
+  {% if t.estado == 'pendiente' and r.get('movimientos') %}
+  <form method="post" action="{{ url_for('aplicar_trabajo', id_t=t.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="boton{{ '' if r.get('bloqueos') else ' principal' }}" type="submit">{{ 'Aplicar pese a los bloqueos' if r.get('bloqueos') else 'Aplicar estos descuentos' }}</button>
+  </form>{% endif %}
+  {% if t.estado in ('pendiente', 'enviado') %}
+  <form method="post" action="{{ url_for('descartar_trabajo', id_t=t.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="boton" type="submit">Descartar</button>
+  </form>{% endif %}
+  {% if t.estado == 'aplicado' %}
+  <form method="post" action="{{ url_for('deshacer_trabajo', id_t=t.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="boton" type="submit">Deshacer</button>
+  </form>{% endif %}
+</div>
+{% elif t.estado in ('pendiente', 'aplicado', 'enviado') %}
+<a class="boton" href="{{ url_for('pin', siguiente=request.path) }}">Introducir PIN para actuar</a>
+{% endif %}
+
+{% if c.get('info') %}
+<h2>Antes de imprimir</h2>
+<ul class="historial">{% for x in c.info %}<li>{{ x }}</li>{% endfor %}</ul>
+{% endif %}
+{% set k = c.get('coste') %}{% if k %}
+<h2>Coste estimado</h2>
+<ul class="historial">
+  <li><strong>{{ eur(k.total_eur) }}</strong>{% if k.incompleto %} (incompleto){% endif %}</li>
+  <li>Filamento: {{ eur(k.filamento_eur) }}{% for e, v in k.extrusores.items() %} · E{{ e }} {{ eur(v) if v is not none else 'sin precio' }}{% endfor %}</li>
+  <li>Luz: {% if k.luz_pendiente %}pendiente (falta potencia_media_w o el precio en [coste]){% else %}{{ eur(k.luz_eur) }} ({{ k.potencia_w|round(0)|int }} W × {{ k.horas|round(2) }} h × {{ k.precio_kwh }} €/kWh){% endif %}</li>
+  <li>Desgaste: {{ eur(k.desgaste_eur) }}</li>
+</ul>
+{% endif %}
+{% if r.get('info') %}
+<h2>Al terminar</h2>
+<ul class="historial">{% for x in r.info %}<li>{{ x }}</li>{% endfor %}</ul>
+{% endif %}
+
+<h2>Detalle</h2>
+<ul class="historial">
+  {% if t.laminado.get('prediccion_s') %}<li>Previsión del laminador: {{ (t.laminado.prediccion_s / 60)|round(0)|int }} min · {{ g(t.laminado.peso_total_g, 2) }}</li>{% endif %}
+  {% set s = t.seguimiento %}
+  {% if s.get('inicio') %}<li>Inicio: {{ s.inicio.replace('T', ' ') }}{% if s.get('fin') %} · fin: {{ s.fin.replace('T', ' ') }} ({{ s.get('estado_final') }}){% endif %}</li>{% endif %}
+  {% if s.get('s_slot') %}<li>Tiempo por extrusor: {% for e, v in s.s_slot|dictsort %}{{ ' · ' if not loop.first }}E{{ e }} {{ (v / 60)|round(0)|int }} min{% endfor %}</li>{% endif %}
+  {% if s.get('huecos') %}<li>Huecos sin lecturas: {{ s.huecos|length }}</li>{% endif %}
+  {% if t.aplicacion.get('fecha') %}<li>Aplicado: {{ t.aplicacion.fecha.replace('T', ' ') }} ({{ t.aplicacion.motivo }}){% if t.aplicacion.get('fallo') %} · FALLO: {{ t.aplicacion.fallo }}{% endif %}</li>{% endif %}
+  {% if t.aplicacion.get('deshecho') %}<li>Deshecho: {{ t.aplicacion.deshecho.replace('T', ' ') }}</li>{% endif %}
+</ul>
+<p><a href="{{ url_for('lista_trabajos') }}">← Todos los trabajos</a></p>
+{% endblock %}

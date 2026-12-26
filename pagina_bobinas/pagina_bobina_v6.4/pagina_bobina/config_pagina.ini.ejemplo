@@ -1,0 +1,59 @@
+# Configuración de la página de bobina y del puente (en el servidor: ~/pagina_bobina/config_pagina.ini)
+# No confundir con el config.ini del script y el vigilante (Windows).
+
+[spoolman]
+# Dirección de la API de Spoolman vista desde el contenedor
+url = http://TU_IP:7912
+# Dirección para los enlaces "Ver en Spoolman" (la que usa el móvil)
+url_web = http://TU_IP:7912
+
+[seguridad]
+# Los rellena generar_pin.py; no escribas el PIN aquí
+pin_hash =
+clave_sesion =
+dias_sesion = 90
+
+[datos]
+db = /app/data/pagina.db
+purga_carga_g = 0.3
+
+[impresora]
+# Para el puente: número de serie e "ID del dispositivo" de la pantalla Solo LAN
+ip = IP_IMPRESORA
+numero_serie =
+codigo =
+
+[puente]
+intervalo_s = 2
+reserva_g = 10
+
+[api]
+# Token para el vigilante. Vacío = se crea solo en data/token_api.txt
+token =
+
+[cajas]
+# Avisos de la pantalla de las cajas (/api/cajas, desde v5.2). Opcional: sin esta sección valen 150 y 150.
+# COMPRAR: lo que queda de la referencia sumando todas sus bobinas es menor que esto
+# Solo para los filamentos sin el campo umbral_compra en Spoolman.
+umbral_compra_g = 150
+# HAY RECAMBIO: la bobina de la caja baja de esto y queda otra bobina de la misma referencia
+umbral_bajo_g = 150
+
+[avisos]
+# Página Avisos (desde v6.3). Opcional: sin esta sección vale 50.
+# RETALES: bobinas con menos gramos que esto
+umbral_retal_g = 50
+# BOQUILLAS (desde v6.4): horas de uso a partir de las que avisa de revisarla. 0 = no avisa. Sin esta línea, 400.
+aviso_boquilla_h = 400
+
+[coste]
+# Coste estimado de cada impresión (desde v5.4). Se lee en cada envío: no hace falta reiniciar.
+# Luz: copiar de la factura. Solo el término de energía; potencia contratada, contador y bono social no se reparten.
+energia_eur_kwh = 0.115
+impuesto_electrico_pct = 5.11269
+iva_pct = 21
+# W medios de la impresora durante una impresión: kWh de una impresión entera / horas (con un enchufe medidor).
+# Vacío = pendiente de medir: el aviso dice «luz: pendiente».
+potencia_media_w =
+# Desgaste (boquillas, correas, cama...) en € por hora de impresión. 0 = no se cuenta.
+desgaste_eur_h = 0

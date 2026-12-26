@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{{ destino }} ocupada{% endblock %}
+{% block contenido %}
+<h1>{{ destino }} está ocupada</h1>
+<p>Ahora mismo en {{ destino }}:</p>
+<ul>{% for o in ocupantes %}<li>#{{ o.id }} {{ o.nombre }} ({{ g(o.restante, 0) }})</li>{% endfor %}</ul>
+<p>¿Guardar <strong>#{{ b.id }} {{ b.nombre }}</strong> en {{ destino }} y pasar la{{ 's' if ocupantes|length > 1 }} anterior{{ 'es' if ocupantes|length > 1 }} a <strong>Bolsa</strong>?</p>
+<form method="post" action="{{ url_for('ubicar', id_bobina=b.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="ubicacion" value="{{ destino }}">
+  <input type="hidden" name="mover_otras" value="1">
+  <button class="boton principal" type="submit">Sí, guardar y pasar a Bolsa</button>
+</form>
+<a class="boton" href="{{ url_for('ficha', id_bobina=b.id) }}">Cancelar</a>
+{% endblock %}

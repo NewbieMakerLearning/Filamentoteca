@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_bobina.html" import fila with context %}
+{% block titulo %}Extrusores{% endblock %}
+{% block contenido %}
+<h1>Extrusores</h1>
+<p class="nota">Según las cargas confirmadas leyendo la etiqueta. Compruébalo con lo que hay físicamente en la impresora.</p>
+{% for f in filas %}
+<h2>E{{ f.extrusor }}</h2>
+<ul class="lista"><li>{% if f.b %}{{ fila(f.b, extrusor=false) }}{% else %}<span class="nota">sin carga confirmada</span>{% endif %}</li></ul>
+<a class="boton pequeno" href="{{ url_for('elegir_bobina', e=f.extrusor) }}">{{ 'Cambiar bobina' if f.b else 'Elegir bobina' }}</a>
+{% set q = boquillas[f.extrusor - 1] %}
+<p class="boquilla"><a href="{{ url_for('boquilla', e=f.extrusor) }}">Boquilla</a>: {{ horas(q.total_h) }} · {{ kg(q.g) }} · {{ kg(q.abrasivo_g) }} abrasivo{% if q.desde %} · desde {{ q.desde[8:10] }}-{{ q.desde[5:7] }}-{{ q.desde[:4] }}{% endif %}{% if q.avisa %} <span class="chip poco">▲ REVISAR</span>{% endif %}</p>
+{% endfor %}
+
+<h2>Retales para la próxima impresión</h2>
+<p class="nota">Marca los extrusores que se relevan entre sí, aunque sean de referencias distintas. Lamina con uno solo de ellos.
+  En la pantalla de la impresora tienen que tener el mismo tipo, color y calibración. Vale para una impresión.</p>
+{% if aviso_retales %}<p class="error">{{ aviso_retales }}</p>{% endif %}
+{% if retales %}<p class="mensaje">Declarados: {% for e in retales %}{{ ' + ' if not loop.first }}E{{ e }}{% endfor %}</p>{% endif %}
+{% if autorizado %}
+<form method="post" action="{{ url_for('declarar_retales') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for f in filas if f.b %}
+  <label class="casilla"><input type="checkbox" name="retal" value="{{ f.extrusor }}"{% if f.extrusor in retales %} checked{% endif %}> E{{ f.extrusor }} · #{{ f.b.id }} {{ f.b.nombre }} ({{ g(f.b.restante) }})</label>
+  {% endfor %}
+  <div class="fila-botones">
+    <button class="boton principal" type="submit">Guardar retales</button>
+    {% if retales or aviso_retales %}<button class="boton" type="submit" name="quitar" value="1">Quitar</button>{% endif %}
+  </div>
+</form>
+{% else %}<a class="boton" href="{{ url_for('pin', siguiente=request.path) }}">Introducir PIN para declararlos</a>{% endif %}
+{% endblock %}

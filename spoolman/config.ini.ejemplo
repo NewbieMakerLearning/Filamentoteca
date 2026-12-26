@@ -1,0 +1,13 @@
+# Configuración del vigilante (vigilante.py). Copia este archivo como config.ini y rellénalo.
+# config.ini lleva un token: no lo publiques.
+
+[pagina]
+# Página de bobinas, en tu servidor
+url = http://TU_IP:7913
+# Token de ~/pagina_bobina/data/token_api.txt en el servidor
+token =
+
+[prueba]
+# Carpeta donde Flash Studio escribe el .3mf al enviar.
+# Vacío = %LOCALAPPDATA%\Temp\orca-flashforge\slice
+carpeta_slice =

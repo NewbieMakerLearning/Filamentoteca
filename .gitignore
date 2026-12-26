@@ -1,0 +1,24 @@
+# Archivos propios que no se publican: ver «Configuración» en README.md
+
+# Datos privados y credenciales (hay plantillas .ejemplo)
+privado/
+esphome/secrets.yaml
+*.ini
+spoolman/*.csv
+
+# Proyecto de Nextion Editor y fuentes generadas
+Nextion/interfaz_hmi/*.zi
+Nextion/interfaz_hmi/*.HMI
+
+# Registros
+*.log
+*.log.*
+
+# Backups y temporales
+_backup_*.zip
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Configuración real de la copia en el NAS (lleva usuario e IP)
+spoolman/backup_v1/traer_copias.conf

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_bobina.html" import fila with context %}
+{% block titulo %}Avisos{% endblock %}
+{% block contenido %}
+<h1>Avisos</h1>
+{% if not a.n %}<p class="mensaje">✔ Nada que hacer ahora.</p>{% endif %}
+
+{% if a.comprar %}
+<h2>Comprar ({{ a.comprar|length }})</h2>
+<p class="nota">Queda poco sumando todas las bobinas de la referencia.</p>
+<ul class="lista">
+{% for x in a.comprar %}
+  <li class="con-boton"><span class="muestra{% if not x.r.color %} sin-color{% endif %}"{% if x.r.color %} style="background-color:#{{ x.r.color }}"{% endif %} aria-hidden="true"></span>
+    <span class="crece">{{ x.r.nombre }}<small>{{ x.r.material }} · {% if x.activas %}{{ g(x.total, 0) }} en {{ x.activas }} bobina{{ 's' if x.activas > 1 }}{% else %}no queda ninguna bobina{% endif %}</small></span>
+    {% if autorizado %}<form method="post" action="{{ url_for('reponer') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ref" value="{{ x.ref }}">
+      <button class="boton pequeno" type="submit">No reponer</button></form>{% endif %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+{% if a.retales %}
+<h2>Retales de menos de {{ g(umbral_retal, 0) }}</h2>
+<p class="nota">Para gastarlos juntos con relevo: decláralos en <a href="{{ url_for('extrusores') }}">Extrusores</a>.</p>
+{% for x in a.retales %}
+<h3>{{ x.material }}: {% if x.bobinas|length > 1 %}{% for b in x.bobinas %}{{ ' + ' if not loop.first }}{{ g(b.restante, 0)|replace(' g', '') }}{% endfor %} = {% endif %}{{ g(x.suma, 0) }}</h3>
+<ul class="lista">{% for b in x.bobinas %}<li>{{ fila(b) }}</li>{% endfor %}</ul>
+{% endfor %}
+{% endif %}
+
+{% if a.revisar or pendientes %}
+<h2>Revisar</h2>
+<ul class="lista">
+{% if pendientes %}<li><a href="{{ url_for('lista_trabajos') }}">{{ pendientes }} trabajo{{ 's' if pendientes > 1 }} pendiente{{ 's' if pendientes > 1 }} de aplicar o descartar</a></li>{% endif %}
+{% for x in a.revisar %}<li><a href="{{ url_for('ficha', id_bobina=x.id) }}">{{ x.texto }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if a.boquillas %}
+<h2>Boquillas</h2>
+<p class="nota">Llevan muchas horas. Cámbialas solo si ves subextrusión, hilos que antes no salían o líneas más anchas.</p>
+<ul class="lista">{% for f in a.boquillas %}<li><a href="{{ url_for('boquilla', e=f.extrusor) }}">E{{ f.extrusor }}: {{ horas(f.total_h) }} · {{ kg(f.g) }} · {{ kg(f.abrasivo_g) }} abrasivo</a></li>{% endfor %}</ul>
+{% endif %}
+
+{% if a.taras %}
+<h2>Taras sin medir</h2>
+<p class="nota">Cuando se acaben, pesa el carrete vacío y pulsa «Bobina acabada».</p>
+<ul class="lista">{% for b in a.taras %}<li>{{ fila(b) }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if a.no_reponer %}
+<h2>No se reponen</h2>
+<ul class="lista">
+{% for x in a.no_reponer %}
+  <li class="con-boton"><span class="crece">{{ x.r.nombre }}</span>
+    {% if autorizado %}<form method="post" action="{{ url_for('reponer') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ref" value="{{ x.ref }}"><input type="hidden" name="avisar" value="1">
+      <button class="boton pequeno" type="submit">Volver a avisar</button></form>{% endif %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<h2 id="acabadas">Acabadas</h2>
+<p class="nota">Archivadas en Spoolman, la más reciente primero. Toca una para ver su ficha o deshacer.</p>
+<form class="buscador" method="get" action="#acabadas">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar: nombre, material, número…" aria-label="Buscar bobina acabada">
+</form>
+{% if filas %}
+<ul class="lista">
+{% for b in filas %}
+  <li><a class="bobina" href="{{ url_for('ficha', id_bobina=b.id) }}">
+    <span class="muestra{% if not b.color %} sin-color{% endif %}"{% if b.color %} style="background-color:#{{ b.color }}"{% endif %} aria-hidden="true"></span>
+    <span>{{ b.nombre }}<span class="datos"><strong>#{{ b.id }}</strong> · {{ b.material }} · {{ b.cierre or 'sin fecha' }}</span></span>
+    <span class="g">{{ g(b.tara) }}<span class="datos">tara{% if b.tara_medida %} medida{% elif b.tara_provisional %} provisional{% endif %}</span></span></a></li>
+{% endfor %}
+</ul>
+{% else %}<p class="nota">{{ 'Ninguna bobina acabada coincide.' if q else 'Todavía no hay bobinas acabadas.' }}</p>{% endif %}
+{% endblock %}

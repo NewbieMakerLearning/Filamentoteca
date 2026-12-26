@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Boquilla E{{ f.extrusor }}{% endblock %}
+{% macro dia(x) %}{% if x %}{{ x[8:10] }}-{{ x[5:7] }}-{{ x[:4] }}{% else %}sin fecha{% endif %}{% endmacro %}
+{% macro boton(que, texto, principal=false) %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="que" value="{{ que }}">
+  <button class="boton{{ ' principal' if principal }}" type="submit">{{ texto }}</button></form>{% endmacro %}
+{% block contenido %}
+<h1>Boquilla de E{{ f.extrusor }}</h1>
+{% if f.avisa %}<p class="error">Ha llegado a {{ horas(f.avisar_en) }}: revísala. Cámbiala solo si ves subextrusión, hilos que antes no salían o líneas más anchas.</p>{% endif %}
+<dl>
+  <dt>Uso</dt><dd>{{ horas(f.total_h) }}{% if f.previas %} ({{ horas(f.previas) }} puestas a mano){% endif %}</dd>
+  <dt>Filamento</dt><dd>{{ kg(f.g) }}</dd>
+  <dt>Abrasivo</dt><dd>{{ kg(f.abrasivo_g) }}</dd>
+  <dt>{{ 'Registrado desde' if f.original else 'Montada' }}</dt><dd>{{ dia(f.desde) }}</dd>
+</dl>
+{% if f.estimado %}<p class="nota">Parte de las horas es estimada: en las impresiones con varios extrusores anteriores a la v6.4 se reparten según los metros.</p>{% endif %}
+{% if f.original and not f.previas %}<p class="nota">No incluye lo impreso antes de que existiera el registro.</p>{% endif %}
+
+{% if f.tipos %}
+<h2>Por tipo de filamento</h2>
+<table class="uso">
+<tr><th>Tipo</th><th>Filamento</th><th>Tiempo</th></tr>
+{% for x in f.tipos %}<tr><td>{{ x.tipo }}{% if x.abrasivo %} <span class="chip">abrasivo</span>{% endif %}</td><td>{{ kg(x.g) }}</td><td>{{ horas(x.s / 3600) }}</td></tr>
+{% endfor %}</table>
+{% endif %}
+
+{% if autorizado %}
+<div class="fila-botones">
+  {{ boton('cambiada', 'Boquilla cambiada') }}
+  {% if f.avisa %}{{ boton('revisada', 'Sigue bien: avisar en ' ~ horas(mas), true) }}{% endif %}
+</div>
+{% if f.original %}
+<h2>Horas anteriores al registro</h2>
+<p class="nota">Opcional. Las que calcules que llevaba esta boquilla antes; se suman a las registradas.</p>
+<form method="post" class="fila-botones"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="que" value="previas">
+  <input class="numero" name="previas" inputmode="decimal" value="{{ ('%g' % f.previas)|replace('.', ',') }}" aria-label="Horas anteriores al registro">
+  <button class="boton" type="submit">Guardar</button></form>
+{% endif %}
+{% else %}<a class="boton" href="{{ url_for('pin', siguiente=request.path) }}">Introducir PIN para cambiarla</a>{% endif %}
+
+{% if f.anteriores %}
+<h2>Boquillas anteriores</h2>
+<ul class="historial">{% for a in f.anteriores|reverse %}<li>{{ dia(a.desde) }} a {{ dia(a.hasta) }}: {{ horas(a.horas) }} · {{ kg(a.g) }} · {{ kg(a.abrasivo_g) }} abrasivo</li>{% endfor %}</ul>
+{% if autorizado %}{{ boton('deshacer', 'Deshacer el último cambio') }}{% endif %}
+{% endif %}
+<p><a href="{{ url_for('extrusores') }}">← Extrusores</a></p>
+{% endblock %}

@@ -1,0 +1,4 @@
+﻿id_catalogo;nombre;fabricante;material;densidad;peso_nominal_g;grupo_tara
+1;Flashforge PLA Basic blanco;Flashforge;PLA;1,24;1000;FF_PLA_BASIC
+2;SUNLU PLA Matte Black;SUNLU;PLA;1,24;1000;SUNLU_PLA_MATTE
+3;SUNLU PETG transparente;SUNLU;PETG;1,27;1000;SUNLU_PETG

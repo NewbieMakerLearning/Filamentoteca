@@ -1,0 +1,13 @@
+# Catálogo de bobinas. EJEMPLO: borra estas seis y pon las tuyas (ver README.md). Separador ";". Líneas que empiezan por # se ignoran.
+# id: número único y PERMANENTE (no reutilizar nunca un id borrado).
+# familia: PLA | PETG | ASA | ASA-CF | TPU
+# material: clave de materiales.h (define umbrales y secado).
+# corto: nombre en la tarjeta; "|" = salto de línea (máx. 3 líneas, ~15 caracteres por línea).
+# completo: nombre en la página de detalle y en la web.
+id;familia;material;corto;completo
+1;PLA;FF_PLA_BASIC;FF PLA Basic|Blanco;Flashforge PLA Basic blanco
+2;PLA;SUNLU_PLA_MATTE;SUNLU PLA Matte|Black;SUNLU PLA Matte Black
+3;PETG;SUNLU_PETG;SUNLU PETG|Transparente;SUNLU PETG transparente
+4;ASA;FF_ASA_BASIC;FF ASA Basic|Negro;Flashforge ASA Basic negro
+5;ASA-CF;INNOVATEFIL_ASA_CF;Innovatefil|ASA CF|Natural Black;Innovatefil ASA CF Natural Black
+6;TPU;SMARTFIL_FLEX_93A;Smartfil Flex|93A True Black;Smartfil Flex 93A True Black

@@ -1,0 +1,48 @@
+# Plantilla de una caja. Se incluye 20 veces desde cajas-filamento.yaml con:
+#   n: índice 0–19 · nombre: F1–F20 · mac: MAC del sensor
+sensor:
+  - platform: pvvx_mithermometer
+    mac_address: "${mac}"
+    humidity:
+      name: "${nombre} Humedad"
+      on_value:
+        - lambda: "cajas::set_hum(${n}, x);"
+    temperature:
+      name: "${nombre} Temperatura"
+      on_value:
+        - lambda: "cajas::set_temp(${n}, x);"
+    battery_level:
+      name: "${nombre} Batería"
+      on_value:
+        - lambda: "cajas::set_bat(${n}, x);"
+    battery_voltage:
+      name: "${nombre} Batería V"
+      on_value:
+        - lambda: "cajas::set_volt(${n}, x);"
+    signal_strength:
+      name: "${nombre} RSSI"
+      on_value:
+        - lambda: "cajas::set_rssi(${n}, x);"
+
+select:
+  - platform: template
+    id: sel_${n}
+    name: "${nombre} Bobina"
+    options: !include catalogo_opciones.yaml
+    initial_option: "Sin bobina"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: "cajas::asignacion_cambiada(${n});"
+
+text:
+  - platform: template
+    id: txt_${n}
+    name: "${nombre} Otro (texto)"
+    mode: text
+    max_length: 40
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    on_value:
+      - lambda: "cajas::asignacion_cambiada(${n});"

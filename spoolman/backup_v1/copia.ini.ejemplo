@@ -1,0 +1,18 @@
+; Configuración de copia_spoolman.py (v1.1). Copiar como copia.ini junto al script.
+; Todas las claves son opcionales: estos son los valores por defecto.
+
+[origen]
+; Carpeta de Spoolman (la que tiene docker-compose.yml y data/)
+spoolman = ~/spoolman
+; Carpeta de la página de bobina (docker-compose.yml, config_pagina.ini y data/)
+pagina = ~/pagina_bobina
+
+[destino]
+; Dónde se dejan las copias para que el NAS las recoja
+carpeta = ~/copias/spoolman
+; Copias que se conservan en el servidor (el NAS guarda todas)
+conservar = 14
+
+[omitir]
+; Subcarpetas de data/ que no se copian (separadas por comas)
+carpetas = backups, cache, laminados

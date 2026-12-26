@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Trabajos{% endblock %}
+{% block contenido %}
+<h1>Trabajos de impresión</h1>
+<p class="nota">Lo que el puente ha visto imprimir y lo que ha descontado. Los pendientes necesitan que los revises.</p>
+{% if trabajos %}
+<ul class="lista">
+{% for t in trabajos %}
+  <li><a href="{{ url_for('ver_trabajo', id_t=t.id) }}">
+    <span><strong>#{{ t.id }}</strong> · {{ t.creado[5:16].replace('T', ' ') }} · {{ t.archivo or t.nombre or 'sin nombre' }}<br>
+      <span class="{{ 'estado-pendiente' if t.estado == 'pendiente' else 'nota' }}">{{ estados_trabajo.get(t.estado, t.estado) }}</span>
+      {% for res, rel in (t.comprobacion.get('reservas') or {}).items()|sort %}<span class="nota"> · E{{ res }} reserva de E{{ rel }}</span>{% endfor %}</span>
+    <span class="g">{% set ns = namespace(s=0) %}{% for m in t.resultado.get('movimientos', []) %}{% set ns.s = ns.s + (m.g_medido if m.tipo == 'agotar' else m.g) %}{% endfor %}{% if t.resultado.get('movimientos') %}{{ g(ns.s, 1) }}{% endif %}</span>
+  </a></li>
+{% endfor %}
+</ul>
+{% else %}<p class="nota">Todavía no hay trabajos.</p>{% endif %}
+{% endblock %}

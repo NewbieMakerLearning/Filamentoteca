@@ -1,0 +1,28 @@
+services:
+  pagina-bobina:
+    build: .
+    image: pagina-bobina
+    container_name: pagina-bobina
+    restart: unless-stopped
+    command: ["python", "app.py"]
+    ports:
+      - "7913:7913"
+    volumes:
+      - ./data:/app/data
+      - ./config_pagina.ini:/app/config/config_pagina.ini:ro
+    environment:
+      - TZ=Europe/Madrid
+
+  puente:
+    build: .
+    image: pagina-bobina
+    container_name: puente-filamentos
+    restart: unless-stopped
+    command: ["python", "puente.py"]
+    depends_on:
+      - pagina-bobina
+    volumes:
+      - ./data:/app/data
+      - ./config_pagina.ini:/app/config/config_pagina.ini:ro
+    environment:
+      - TZ=Europe/Madrid

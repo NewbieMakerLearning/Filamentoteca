@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0c0a">
+  <title>{% block titulo %}Bobinas{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('lista') }}"{% if request.endpoint in ('lista', 'ficha') %} aria-current="page"{% endif %}>Bobinas</a>
+    <a href="{{ url_for('extrusores') }}"{% if request.endpoint in ('extrusores', 'elegir_bobina', 'boquilla') %} aria-current="page"{% endif %}>Extrusores</a>
+    <a href="{{ url_for('avisos') }}"{% if request.endpoint == 'avisos' %} aria-current="page"{% endif %}>Avisos{% set na = numero_avisos() %}{% if na %} ({{ na }}){% endif %}</a>
+    <a href="{{ url_for('lista_trabajos') }}"{% if request.endpoint in ('lista_trabajos', 'ver_trabajo') %} aria-current="page"{% endif %}>Trabajos{% if pendientes %} ({{ pendientes }} pendiente{{ 's' if pendientes > 1 }}){% endif %}</a>
+    {% if autorizado %}<a href="{{ url_for('salir') }}">Cerrar PIN</a>
+    {% else %}<a href="{{ url_for('pin', siguiente=request.path) }}">PIN</a>{% endif %}
+  </nav>
+  <main>
+    {% with mensajes = get_flashed_messages() %}{% for m in mensajes %}<p class="mensaje" role="status">{{ m }}</p>{% endfor %}{% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer>Página de bobina {{ version }}</footer>
+</body>
+</html>

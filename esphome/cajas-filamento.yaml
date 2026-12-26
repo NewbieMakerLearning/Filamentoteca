@@ -1,0 +1,258 @@
+# Cajas secas de filamento: 20 sensores LYWSD03MMC (pvvx) -> ESP32-S3 -> Nextion NX8048P070-011C-Y
+# v2 (17-12-2026): F1–F20 en dos grupos que alternan en main; gramos y avisos desde la página de bobina.
+# Diseño: ../Diseno_sistema.md · Pantalla: ../Interfaz_Nextion.md
+# Antes de compilar: python cajas/generar_catalogo.py (si ha cambiado cajas/catalogo.csv)
+
+substitutions:
+  mac_f1: !secret mac_f1
+  mac_f2: !secret mac_f2
+  mac_f3: !secret mac_f3
+  mac_f4: !secret mac_f4
+  mac_f5: !secret mac_f5
+  mac_f6: !secret mac_f6
+  mac_f7: !secret mac_f7
+  mac_f8: !secret mac_f8
+  mac_f9: !secret mac_f9
+  mac_f10: !secret mac_f10
+  mac_f11: !secret mac_f11       # cajas sin sensor: 00:00:00:00:00:xx en secrets.yaml
+  mac_f12: !secret mac_f12
+  mac_f13: !secret mac_f13
+  mac_f14: !secret mac_f14
+  mac_f15: !secret mac_f15
+  mac_f16: !secret mac_f16
+  mac_f17: !secret mac_f17
+  mac_f18: !secret mac_f18
+  mac_f19: !secret mac_f19
+  mac_f20: !secret mac_f20
+  apagado_s: "900"               # pantalla apagada tras X s sin tocar (para probar: 60)
+  rotacion_s: "30"               # main alterna F1–F10 / F11–F20 cada X s (0 = no alterna)
+  id_mgrp: "114"                 # id de la zona táctil mGrp de la cabecera en el HMI v2 (verificado 21-12-2026; -1 = sin cabecera táctil)
+  url_cajas: "http://TU_IP:7913/api/cajas?f=txt"           # página de bobinas v5.2 o posterior, en tu servidor
+  url_tft: "http://TU_IP:8088/cajas_filamento.tft"   # servidor temporal, solo al subir la interfaz (ver cajas/README.md)
+
+esphome:
+  name: cajas-filamento
+  friendly_name: Cajas de filamento
+  includes:
+    - cajas/materiales.h
+    - cajas/referencias.h
+    - cajas/cajas.h
+  on_boot:
+    priority: 600
+    then:
+      - lambda: |-
+          cajas::init(id(pantalla),
+            {id(sel_0), id(sel_1), id(sel_2), id(sel_3), id(sel_4), id(sel_5), id(sel_6), id(sel_7), id(sel_8), id(sel_9),
+             id(sel_10), id(sel_11), id(sel_12), id(sel_13), id(sel_14), id(sel_15), id(sel_16), id(sel_17), id(sel_18), id(sel_19)},
+            {id(txt_0), id(txt_1), id(txt_2), id(txt_3), id(txt_4), id(txt_5), id(txt_6), id(txt_7), id(txt_8), id(txt_9),
+             id(txt_10), id(txt_11), id(txt_12), id(txt_13), id(txt_14), id(txt_15), id(txt_16), id(txt_17), id(txt_18), id(txt_19)},
+            {"${mac_f1}", "${mac_f2}", "${mac_f3}", "${mac_f4}", "${mac_f5}",
+             "${mac_f6}", "${mac_f7}", "${mac_f8}", "${mac_f9}", "${mac_f10}",
+             "${mac_f11}", "${mac_f12}", "${mac_f13}", "${mac_f14}", "${mac_f15}",
+             "${mac_f16}", "${mac_f17}", "${mac_f18}", "${mac_f19}", "${mac_f20}"},
+            ${apagado_s}, ${rotacion_s}, ${id_mgrp}, id(bat_baja), id(bat_crit));
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: INFO
+
+# Diagnóstico: motivo del último reinicio y tiempo encendido (visibles en la web)
+debug:
+  update_interval: 60s
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Cajas-Filamento"
+    password: !secret ap_password
+
+captive_portal:
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Sin API de Home Assistant (sistema autónomo). Para integrarlo más adelante, añadir "api:".
+
+web_server:
+  port: 80
+  version: 3
+  local: true
+  auth:
+    type: digest
+    username: !secret web_user
+    password: !secret web_password
+
+time:
+  - platform: sntp
+    id: hora
+    timezone: Europe/Madrid
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+    interval: 320ms
+    window: 120ms   # ajustar tras la prueba de RSSI (más ventana = menos anuncios perdidos, más carga de radio)
+
+uart:
+  id: uart_nextion
+  tx_pin: GPIO17
+  rx_pin: GPIO18
+  baud_rate: 115200
+  rx_buffer_size: 2048   # la Nextion responde a cada orden (bkcmd=3); con 256 se desbordaba en las ráfagas
+
+display:
+  - platform: nextion
+    id: pantalla
+    uart_id: uart_nextion
+    update_interval: never
+    tft_url: ${url_tft}
+    tft_upload_http_timeout: 20s
+    tft_upload_http_retries: 10
+    tft_upload_watchdog_timeout: 30s
+    touch_sleep_timeout: ${apagado_s}
+    auto_wake_on_touch: true
+    on_sleep:
+      - lambda: "cajas::on_sleep();"
+    on_wake:
+      - lambda: "cajas::on_wake();"
+    on_setup:
+      - lambda: "cajas::nextion_lista();"
+    on_page:
+      - lambda: "cajas::on_page(x, id(hora).now());"
+    on_touch:
+      - lambda: |-
+          if (cajas::on_touch(page_id, component_id, touch_event))
+            id(texto_otro_nextion).update();   // bGuardar: leer otro.tTxt -> guardar_otro()
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Motivo del último reinicio"
+  - platform: nextion
+    id: texto_otro_nextion
+    nextion_id: pantalla
+    component_name: otro.tTxt
+    update_interval: never
+    internal: true
+    on_value:
+      - lambda: "cajas::guardar_otro(x);"
+
+sensor:
+  - platform: uptime
+    name: "Tiempo encendido"
+
+# Subir el .tft de la Nextion por WiFi (botón en la web del ESP32). ESP32 y Nextion se reinician al terminar.
+button:
+  - platform: template
+    id: subir_tft
+    name: "Subir HMI a la Nextion"
+    entity_category: diagnostic
+    on_press:
+      then:
+        - lambda: "id(pantalla)->upload_tft();"
+  # Recuperación: con un HMI corrupto («Data error») la Nextion arranca a 9600 baudios (valor de fábrica de
+  # su EEPROM; el HMI pone 115200 con baud= sin guardarlo). Se le habla a 9600 y se le pide recibir a 115200.
+  - platform: template
+    id: subir_tft_recuperacion
+    name: "Subir HMI a la Nextion (recuperación 9600)"
+    entity_category: diagnostic
+    on_press:
+      then:
+        - lambda: |-
+            id(uart_nextion).set_baud_rate(9600);
+            id(uart_nextion).load_settings();
+            id(pantalla)->upload_tft(115200);
+
+# Umbrales de batería de los sensores (%), editables desde la web. Definitivos tras medir la pila de F1.
+number:
+  - platform: template
+    id: bat_baja
+    name: "Batería baja (%)"
+    entity_category: config
+    min_value: 5
+    max_value: 50
+    step: 1
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: bat_crit
+    name: "Batería crítica (%)"
+    entity_category: config
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+
+# Gramos, avisos y comprobación cruzada: página de bobina (Spoolman) en el servidor.
+http_request:
+  timeout: 3s
+
+script:
+  - id: pedir_pesos
+    mode: single
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - http_request.get:
+                url: ${url_cajas}
+                capture_response: true
+                max_response_buffer_size: 2048
+                on_response:
+                  then:
+                    - lambda: "cajas::recibir_pesos(response->status_code, body);"
+                on_error:
+                  then:
+                    - lambda: "cajas::error_pesos();"
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: "if (cajas::procesar()) id(pedir_pesos).execute();"
+  - interval: 5min
+    then:
+      - lambda: "cajas::pedir_pesos_ya();"
+  - interval: 10s
+    then:
+      - lambda: "cajas::latido();"
+  - interval: 30s
+    then:
+      - lambda: "cajas::cada_30s(id(hora).now());"
+
+packages:
+  f1: !include {file: cajas/caja.yaml, vars: {n: 0, nombre: F1, mac: "${mac_f1}"}}
+  f2: !include {file: cajas/caja.yaml, vars: {n: 1, nombre: F2, mac: "${mac_f2}"}}
+  f3: !include {file: cajas/caja.yaml, vars: {n: 2, nombre: F3, mac: "${mac_f3}"}}
+  f4: !include {file: cajas/caja.yaml, vars: {n: 3, nombre: F4, mac: "${mac_f4}"}}
+  f5: !include {file: cajas/caja.yaml, vars: {n: 4, nombre: F5, mac: "${mac_f5}"}}
+  f6: !include {file: cajas/caja.yaml, vars: {n: 5, nombre: F6, mac: "${mac_f6}"}}
+  f7: !include {file: cajas/caja.yaml, vars: {n: 6, nombre: F7, mac: "${mac_f7}"}}
+  f8: !include {file: cajas/caja.yaml, vars: {n: 7, nombre: F8, mac: "${mac_f8}"}}
+  f9: !include {file: cajas/caja.yaml, vars: {n: 8, nombre: F9, mac: "${mac_f9}"}}
+  f10: !include {file: cajas/caja.yaml, vars: {n: 9, nombre: F10, mac: "${mac_f10}"}}
+  f11: !include {file: cajas/caja.yaml, vars: {n: 10, nombre: F11, mac: "${mac_f11}"}}
+  f12: !include {file: cajas/caja.yaml, vars: {n: 11, nombre: F12, mac: "${mac_f12}"}}
+  f13: !include {file: cajas/caja.yaml, vars: {n: 12, nombre: F13, mac: "${mac_f13}"}}
+  f14: !include {file: cajas/caja.yaml, vars: {n: 13, nombre: F14, mac: "${mac_f14}"}}
+  f15: !include {file: cajas/caja.yaml, vars: {n: 14, nombre: F15, mac: "${mac_f15}"}}
+  f16: !include {file: cajas/caja.yaml, vars: {n: 15, nombre: F16, mac: "${mac_f16}"}}
+  f17: !include {file: cajas/caja.yaml, vars: {n: 16, nombre: F17, mac: "${mac_f17}"}}
+  f18: !include {file: cajas/caja.yaml, vars: {n: 17, nombre: F18, mac: "${mac_f18}"}}
+  f19: !include {file: cajas/caja.yaml, vars: {n: 18, nombre: F19, mac: "${mac_f19}"}}
+  f20: !include {file: cajas/caja.yaml, vars: {n: 19, nombre: F20, mac: "${mac_f20}"}}

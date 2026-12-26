@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_ayuda.html" import ayuda with context %}
+{% from "_bobina.html" import barra with context %}
+{% block titulo %}#{{ b.id }} {{ b.nombre }}{% endblock %}
+{% block contenido %}
+<h1>#{{ b.id }} · {{ b.nombre }}</h1>
+<p class="sub">{{ b.material }}{% if b.archivada %} · <strong>ARCHIVADA</strong>{% endif %}</p>
+
+<section class="grande">
+  <div class="dato">
+    <span class="etiqueta">Restante {{ ayuda('restante') }}</span>
+    <span class="valor">{{ g(b.restante) }}</span>
+    {{ barra(b) }}
+    {% if b.pct is not none %}<span class="etiqueta">{{ b.pct }} % de una bobina de {{ g(b.nominal, 0) }}</span>{% endif %}
+    {% if b.poco %}<span class="chip poco">▼ POCO</span>{% endif %}
+  </div>
+</section>
+
+<dl>
+  <dt>Ubicación {{ ayuda('ubicacion') }}</dt><dd>{{ b.ubicacion }}</dd>
+  <dt>Cargada en {{ ayuda('extrusor') }}</dt><dd>{{ ('E' ~ b.extrusor) if b.extrusor else 'no cargada' }}</dd>
+  <dt>Tara {{ ayuda('tara') }}</dt><dd>{{ g(b.tara) }}{% if b.tara_provisional %} (PROVISIONAL){% endif %}</dd>
+  <dt>Inicial {{ ayuda('inicial') }}</dt><dd>{{ g(b.inicial) }}</dd>
+  <dt>Usado {{ ayuda('usado') }}</dt><dd>{{ g(b.usado) }}</dd>
+  <dt>Secada {{ ayuda('secado') }}</dt>
+  <dd>{% if b.secado %}{{ b.secado }} (hace {{ b.dias_secado }} días){% else %}sin registrar{% endif %}</dd>
+  <dt>Al vacío {{ ayuda('bolsa') }}</dt>
+  <dd>{% if b.bolsa %}{{ b.bolsa }} (hace {{ b.dias_bolsa }} días){% else %}sin registrar{% endif %}</dd>
+</dl>
+{% if b.comentario %}<p class="nota">{{ b.comentario }}</p>{% endif %}
+
+<section>
+  <h2>Acciones</h2>
+  {% if autorizado %}
+    {% if not b.archivada %}
+    <h3>Cargar en la impresora</h3>
+    <p class="nota">Pulsa al cargarla. Descuenta la purga de carga.</p>
+    <div class="fila-botones">
+      {% for e in range(1, 5) %}
+      <form method="post" action="{{ url_for('cargar', id_bobina=b.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="extrusor" value="{{ e }}">
+        <button class="boton{% if b.extrusor == e %} actual{% endif %}" type="submit">E{{ e }}{% if b.extrusor == e %} (actual){% endif %}</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% if b.extrusor %}
+    <form method="post" action="{{ url_for('descargar', id_bobina=b.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="boton" type="submit">Descargar de E{{ b.extrusor }}</button>
+    </form>
+    {% endif %}
+
+    <h3>Guardar en</h3>
+    <form method="post" action="{{ url_for('ubicar', id_bobina=b.id) }}" class="fila-botones">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <select name="ubicacion" aria-label="Ubicación">
+        {% for u in ubicaciones %}<option{% if u == b.ubicacion %} selected{% endif %}>{{ u }}</option>{% endfor %}
+      </select>
+      <button class="boton" type="submit">Guardar</button>
+    </form>
+
+    <h3>Báscula</h3>
+    <a class="boton" href="{{ url_for('bascula', id_bobina=b.id) }}">Corregir con báscula</a>
+
+    <h3>Secado y vacío</h3>
+    <div class="fila-botones">
+      <form method="post" action="{{ url_for('fecha', id_bobina=b.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="cual" value="secado">
+        <button class="boton" type="submit">Secada hoy</button>
+      </form>
+      <form method="post" action="{{ url_for('fecha', id_bobina=b.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="cual" value="vacio">
+        <button class="boton" type="submit">Al vacío hoy</button>
+      </form>
+    </div>
+
+    <h3>Fin de la bobina {{ ayuda('acabada') }}</h3>
+    <div class="fila-botones">
+      <a class="boton" href="{{ url_for('acabada', id_bobina=b.id) }}">Bobina acabada</a>
+      <form method="post" action="{{ url_for('archivar', id_bobina=b.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="boton" type="submit">Archivar sin pesar</button>
+      </form>
+    </div>
+    {% else %}
+    <p class="nota">Bobina archivada: solo se puede deshacer la última acción.</p>
+    {% endif %}
+  {% else %}
+    <a class="boton" href="{{ url_for('pin', siguiente=request.path) }}">Introducir PIN para hacer cambios</a>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Historial</h2>
+  {% if acciones %}
+  <ul class="historial">
+    {% for a in acciones %}<li>{{ a.fecha.replace('T', ' ') }} · {{ a.tipo }}{% if a.detalle %} · {{ a.detalle }}{% endif %}{% if a.deshecha %} (DESHECHA){% endif %}
+      {% if autorizado and a.id == deshacible %}
+      <form method="post" action="{{ url_for('deshacer', id_bobina=b.id) }}" class="deshacer">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="accion" value="{{ a.id }}">
+        <button class="boton pequeno" type="submit">Deshacer</button>
+      </form>{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}<p class="nota">Sin acciones registradas.</p>{% endif %}
+</section>
+
+<p><a href="{{ enlace_spoolman }}" target="_blank" rel="noopener">Ver en Spoolman ↗</a></p>
+{% endblock %}

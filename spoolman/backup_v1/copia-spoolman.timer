@@ -1,0 +1,11 @@
+# Lanza copia-spoolman.service cada noche a las 03:30.
+# Persistent=true: si el servidor estaba apagado a esa hora, se lanza al arrancar.
+[Unit]
+Description=Copia diaria de Spoolman (03:30)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

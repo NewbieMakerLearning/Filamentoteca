@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Arquitectura: los sensores emiten por BLE al ESP32-S3, que muestra las cajas en la Nextion por UART. El servidor, con Spoolman, la página de bobinas y el puente, le da los gramos por WiFi. El PC envía el laminado al servidor y el puente lee la impresora.">
+<defs><marker id="f" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1b2733"/></marker></defs>
+<rect x="1" y="1" width="1198" height="718" rx="18" fill="#f6f8fa" stroke="#c9d2da"/>
+<rect x="30" y="26" width="1140" height="238" rx="14" fill="none" stroke="#9aa7b3" stroke-dasharray="6 5"/>
+<text x="46" y="52" font-size="14" fill="#4d5b68" font-weight="600" text-anchor="start">HUMEDAD: FUNCIONA SOLA, SIN SERVIDOR</text>
+<rect x="30" y="366" width="1140" height="324" rx="14" fill="none" stroke="#9aa7b3" stroke-dasharray="6 5"/>
+<text x="46" y="392" font-size="14" fill="#4d5b68" font-weight="600" text-anchor="start">PESO DE LAS BOBINAS: OPCIONAL</text>
+<rect x="56" y="76" width="280" height="164" rx="12" fill="#fff" stroke="#1f6fb2" stroke-width="2.5"/>
+<text x="76" y="111" font-size="20" fill="#1b2733" font-weight="700" text-anchor="start">20 × sensor Xiaomi</text>
+<text x="76" y="138" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">LYWSD03MMC, uno por caja</text>
+<text x="76" y="161" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Firmware pvvx</text>
+<text x="76" y="184" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Humedad, temperatura y pila</text>
+<text x="76" y="207" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Un anuncio cada 10 s</text>
+<rect x="480" y="76" width="270" height="164" rx="12" fill="#fff" stroke="#1f6fb2" stroke-width="2.5"/>
+<text x="500" y="111" font-size="20" fill="#1b2733" font-weight="700" text-anchor="start">ESP32-S3</text>
+<text x="500" y="138" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">ESPHome</text>
+<text x="500" y="161" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Decide el estado de cada caja</text>
+<text x="500" y="184" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Guarda qué bobina hay</text>
+<text x="500" y="207" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Web propia y OTA por WiFi</text>
+<rect x="894" y="76" width="250" height="164" rx="12" fill="#fff" stroke="#1f6fb2" stroke-width="2.5"/>
+<text x="914" y="111" font-size="20" fill="#1b2733" font-weight="700" text-anchor="start">Nextion 7"</text>
+<text x="914" y="138" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Dos grupos de 10 cajas</text>
+<text x="914" y="161" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Estado con texto e icono</text>
+<text x="914" y="184" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Se toca para elegir bobina</text>
+<path d="M336 158H474" fill="none" stroke="#1b2733" stroke-width="2.5" marker-end="url(#f)"/>
+<text x="405" y="142" font-size="16" fill="#1b2733" font-weight="700" text-anchor="middle">BLE</text>
+<text x="405" y="184" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="middle">solo escucha</text>
+<path d="M750 158H888" fill="none" stroke="#1b2733" stroke-width="2.5" marker-end="url(#f)"/>
+<text x="819" y="142" font-size="16" fill="#1b2733" font-weight="700" text-anchor="middle">UART</text>
+<text x="819" y="184" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="middle">115200 baudios</text>
+<rect x="56" y="440" width="280" height="172" rx="12" fill="#fff" stroke="#c4681b" stroke-width="2.5"/>
+<text x="76" y="475" font-size="20" fill="#1b2733" font-weight="700" text-anchor="start">PC con Windows</text>
+<text x="76" y="502" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Flash Studio lamina y envía</text>
+<text x="76" y="525" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">vigilante.py detecta el .3mf</text>
+<text x="76" y="548" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">y lo manda al servidor</text>
+<text x="76" y="571" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Avisa si falta filamento</text>
+<rect x="440" y="408" width="350" height="258" rx="12" fill="#fff" stroke="#5b4a9c" stroke-width="2.5"/>
+<text x="460" y="441" font-size="20" fill="#1b2733" font-weight="700" text-anchor="start">Servidor con Docker</text>
+<rect x="460" y="458" width="310" height="56" rx="8" fill="#f1effa"/>
+<text x="476" y="481" font-size="16" fill="#1b2733" font-weight="600" text-anchor="start">Página de bobinas</text>
+<text x="476" y="502" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="start">Qué bobina hay en cada extrusor</text>
+<rect x="460" y="524" width="310" height="56" rx="8" fill="#f1effa"/>
+<text x="476" y="547" font-size="16" fill="#1b2733" font-weight="600" text-anchor="start">Puente</text>
+<text x="476" y="568" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="start">Descuenta al terminar de imprimir</text>
+<rect x="460" y="590" width="310" height="56" rx="8" fill="#f1effa"/>
+<text x="476" y="613" font-size="16" fill="#1b2733" font-weight="600" text-anchor="start">Spoolman</text>
+<text x="476" y="634" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="start">Base de datos de las bobinas</text>
+<rect x="894" y="440" width="250" height="172" rx="12" fill="#fff" stroke="#c4681b" stroke-width="2.5"/>
+<text x="914" y="475" font-size="20" fill="#1b2733" font-weight="700" text-anchor="start">Impresora</text>
+<text x="914" y="502" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">Flashforge Creator 5 Pro</text>
+<text x="914" y="525" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">API local, en modo</text>
+<text x="914" y="548" font-size="15" fill="#4d5b68" font-weight="400" text-anchor="start">«Solo LAN»</text>
+<path d="M336 526H434" fill="none" stroke="#1b2733" stroke-width="2.5" marker-end="url(#f)"/>
+<text x="385" y="510" font-size="16" fill="#1b2733" font-weight="700" text-anchor="middle">Red local</text>
+<text x="385" y="552" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="middle">laminado</text>
+<path d="M894 526H796" fill="none" stroke="#1b2733" stroke-width="2.5" marker-end="url(#f)"/>
+<text x="845" y="510" font-size="16" fill="#1b2733" font-weight="700" text-anchor="middle">Red local</text>
+<text x="845" y="552" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="middle">progreso</text>
+<path d="M615 408V246" fill="none" stroke="#1b2733" stroke-width="2.5" marker-end="url(#f)"/>
+<text x="632" y="310" font-size="16" fill="#1b2733" font-weight="700" text-anchor="start">WiFi</text>
+<text x="632" y="333" font-size="14" fill="#4d5b68" font-weight="400" text-anchor="start">gramos, COMPRAR y HAY RECAMBIO</text>
+</svg>

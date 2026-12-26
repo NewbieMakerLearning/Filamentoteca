@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Báscula #{{ b.id }}{% endblock %}
+{% block contenido %}
+<h1>Corregir con báscula</h1>
+<p class="sub">#{{ b.id }} · {{ b.nombre }}</p>
+{% if paso == "pedir" %}
+<p>Pesa la bobina <strong>sin bolsa ni desecante</strong> y escribe el peso que marca la báscula.</p>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Peso en báscula (g)<br>
+    <input name="bruto" inputmode="decimal" autocomplete="off" required autofocus class="numero"></label>
+  <button class="boton principal" type="submit">Calcular</button>
+</form>
+<p class="nota">Tara de esta bobina: {{ g(b.tara) }}{% if b.tara_provisional %} (provisional){% endif %}.</p>
+{% else %}
+{% for a in avisos %}<p class="error">{{ a }}</p>{% endfor %}
+<dl>
+  <dt>Báscula</dt><dd>{{ g(bruto) }}</dd>
+  <dt>Tara</dt><dd>− {{ g(tara) }}</dd>
+  <dt>Restante nuevo</dt><dd>{{ g(nuevo) }}</dd>
+  <dt>Restante actual</dt><dd>{{ g(actual) }}</dd>
+  <dt>Diferencia</dt><dd>{{ '+' if dif >= 0 }}{{ g(dif, 2) }}</dd>
+</dl>
+{% if nuevo >= 0 %}
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="bruto" value="{{ bruto }}">
+  <input type="hidden" name="confirmar" value="1">
+  <button class="boton principal" type="submit">Guardar en Spoolman</button>
+</form>
+{% endif %}
+<a class="boton" href="{{ url_for('bascula', id_bobina=b.id) }}">Volver a pesar</a>
+<a class="boton" href="{{ url_for('ficha', id_bobina=b.id) }}">Cancelar</a>
+{% endif %}
+{% endblock %}

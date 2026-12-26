@@ -1,0 +1,12 @@
+# Copia de seguridad de Spoolman y de la página de bobina (v1.1).
+# Unidad de usuario: ~/.config/systemd/user/copia-spoolman.service
+[Unit]
+Description=Copia de seguridad de Spoolman y de la pagina de bobina (v1.1)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/copia_spoolman/copia_spoolman.py
+# Hora de Madrid en el nombre de la copia (el servidor está en UTC)
+Environment=TZ=Europe/Madrid
+Nice=10
+IOSchedulingClass=idle

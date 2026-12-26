@@ -1,0 +1,7 @@
+{# v6: fila de bobina para la lista y los extrusores #}
+{% macro barra(b) %}{% if b.pct is not none %}<span class="barra" aria-hidden="true"><i style="width:{{ b.pct }}%"></i></span>{% endif %}{% endmacro %}
+{% macro contenido(b, extrusor=true, ubicacion=false) %}<span class="muestra{% if not b.color %} sin-color{% endif %}"{% if b.color %} style="background-color:#{{ b.color }}"{% endif %} aria-hidden="true"></span>
+  <span>{{ b.nombre }}<span class="datos"><strong>#{{ b.id }}</strong> · {{ b.material }}{% if ubicacion %} · {{ b.ubicacion }}{% endif %}{% if extrusor and b.extrusor %} <span class="chip">En E{{ b.extrusor }}</span>{% endif %}{% if b.poco %} <span class="chip poco">▼ POCO</span>{% endif %}</span></span>
+  <span class="g">{{ g(b.restante, 0) }}{{ barra(b) }}</span>{% endmacro %}
+{% macro fila(b, extrusor=true) %}<a class="bobina" href="{{ url_for('ficha', id_bobina=b.id) }}">
+  {{ contenido(b, extrusor) }}</a>{% endmacro %}

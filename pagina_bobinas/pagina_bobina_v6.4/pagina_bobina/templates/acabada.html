@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Bobina acabada #{{ b.id }}{% endblock %}
+{% block contenido %}
+<h1>Bobina acabada</h1>
+<p class="sub">#{{ b.id }} · {{ b.nombre }}</p>
+{% if paso == "pedir" %}
+<p>Pesa el <strong>carrete vacío</strong>, sin restos de filamento.</p>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Peso del carrete vacío (g)<br>
+    <input name="vacia" inputmode="decimal" autocomplete="off" required autofocus class="numero"></label>
+  <button class="boton principal" type="submit">Calcular</button>
+</form>
+<p class="nota">Tara actual: {{ g(b.tara) }}{% if b.tara_provisional %} (provisional){% endif %}. Spoolman dice que quedan {{ g(b.restante) }}.</p>
+{% else %}
+{% for a in avisos %}<p class="error">{{ a }}</p>{% endfor %}
+<dl>
+  <dt>Carrete vacío</dt><dd>{{ g(vacia) }}</dd>
+  <dt>Tara anterior</dt><dd>{{ g(tara_antes) }}{% if provisional %} (provisional){% endif %}</dd>
+  <dt>Diferencia</dt><dd>{{ '+' if d >= 0 }}{{ g(d) }}</dd>
+  <dt>Restante según Spoolman</dt><dd>{{ g(b.restante) }} → 0 g</dd>
+</dl>
+<p>La bobina quedará a <strong>0 g y archivada</strong>, con tara {{ g(vacia) }}.</p>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="vacia" value="{{ vacia }}">
+  <input type="hidden" name="confirmar" value="1">
+  {% if filas %}
+  <h2>Bobinas del mismo grupo con tara provisional</h2>
+  <p class="nota">Su filamento real cambia en la misma medida que la tara: el neto del alta se calculó con la tara provisional.</p>
+  <ul>{% for f in filas %}<li>#{{ f.r.id }} {{ f.r.nombre }}: tara {{ g(f.r.tara) }} → {{ g(vacia) }}, restante {{ g(f.r.restante) }} → {{ g(f.nuevo_restante) }}</li>{% endfor %}</ul>
+  <label class="casilla"><input type="checkbox" name="aplicar_grupo" value="1" checked> Aplicar esta tara a esas bobinas</label>
+  {% endif %}
+  {% if 50 <= vacia <= 400 %}<button class="boton principal" type="submit">Confirmar</button>{% endif %}
+</form>
+<a class="boton" href="{{ url_for('acabada', id_bobina=b.id) }}">Volver a pesar</a>
+<a class="boton" href="{{ url_for('ficha', id_bobina=b.id) }}">Cancelar</a>
+{% endif %}
+{% endblock %}

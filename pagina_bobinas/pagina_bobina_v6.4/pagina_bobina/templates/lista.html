@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_bobina.html" import fila with context %}
+{% block contenido %}
+<h1>Bobinas</h1>
+<form method="get" class="buscador" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar: nombre, marca, material, caja, id…"
+         aria-label="Buscar bobinas" id="buscar" autocomplete="off">
+</form>
+<p class="nota" id="sin-resultados" {% if q and not (grupos.values()|select|list or otras.values()|select|list) %}{% else %}hidden{% endif %}>Ninguna bobina coincide.</p>
+{% for ubic, filas in (grupos.items()|list + otras.items()|list) %}{% if filas %}
+<section class="grupo">
+<h2>{{ ubic }}</h2>
+<ul class="lista">
+  {% for b in filas %}<li data-texto="{{ b.texto }}">{{ fila(b) }}</li>{% endfor %}
+</ul>
+</section>
+{% endif %}{% endfor %}
+<script>
+(function () {
+  var campo = document.getElementById('buscar');
+  function norm(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  campo.addEventListener('input', function () {
+    var palabras = norm(campo.value).split(/\s+/).filter(Boolean), total = 0;
+    document.querySelectorAll('.grupo').forEach(function (g) {
+      var visibles = 0;
+      g.querySelectorAll('li').forEach(function (li) {
+        var ok = palabras.every(function (p) { return li.dataset.texto.indexOf(p) >= 0; });
+        li.hidden = !ok; if (ok) visibles++;
+      });
+      g.hidden = visibles === 0; total += visibles;
+    });
+    document.getElementById('sin-resultados').hidden = total > 0;
+  });
+})();
+</script>
+{% endblock %}
