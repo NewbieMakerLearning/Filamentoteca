@@ -3,7 +3,7 @@
 Cómo instalar, comprobar y restaurar la copia diaria de Spoolman y de la página de bobina.
 
 > [!IMPORTANT]
-> Las copias llevan `config_pagina.ini` (PIN y datos de la impresora) y el token de la API. Solo se guardan en el servidor y en el NAS, nunca en GitHub. `copia.ini` y `traer_copias.conf` tampoco se publican.
+> Las copias llevan `config_pagina.ini` (PIN y datos de la impresora) y el token de la API. Guárdalas solo en el servidor y en el NAS.
 
 ---
 

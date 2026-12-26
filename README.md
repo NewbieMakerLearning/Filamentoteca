@@ -83,9 +83,6 @@ En los archivos, `TU_IP` es la IP de tu servidor e `IP_IMPRESORA`, la de tu impr
 | `spoolman/config.ini` | Dirección de la página y token, para el vigilante | [config.ini.ejemplo](spoolman/config.ini.ejemplo) |
 | `config_pagina.ini` (en la carpeta de la página) | Spoolman, impresora, márgenes y coste | [config_pagina.ini.ejemplo](pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/config_pagina.ini.ejemplo) |
 
-> [!IMPORTANT]
-> `secrets.yaml`, `config.ini` y `config_pagina.ini` llevan contraseñas y códigos: no los publiques. El `.gitignore` ya los excluye.
-
 ---
 
 ## **PIEZAS (VISTAS EXPLOSIONADAS)**
