@@ -12,7 +12,7 @@ Cómo instalar, comprobar y restaurar la copia diaria de Spoolman y de la págin
 | **Cuándo** | **Dónde** | **Qué** |
 |---|---|---|
 | Cada noche, 03:30 | Servidor | `copia_spoolman.py` vuelca en caliente las bases SQLite (API `backup` de SQLite, sin parar los contenedores), las comprueba con `integrity_check` y deja `copia_spoolman_AAAA-MM-DD_HHMM.tar.gz` + `.sha256` en `~/copias/spoolman`. Conserva las 14 últimas |
-| Cada noche, 04:30 | NAS (DS418j) | `traer_copias.sh` trae las copias nuevas por rsync, comprueba su SHA-256 y que la última tenga menos de 26 h. Si algo falla, DSM manda un correo |
+| Cada noche, 04:30 | NAS (Synology) | `traer_copias.sh` trae las copias nuevas por rsync, comprueba su SHA-256 y que la última tenga menos de 26 h. Si algo falla, DSM manda un correo |
 | Cada semana | NAS | Hyper Backup sube la carpeta de copias fuera de casa (Synology C2 o Google Drive) |
 
 - Es el NAS el que va a buscar las copias: el servidor no tiene ninguna credencial del NAS. La clave del NAS en el servidor está limitada con `rrsync -ro` a leer `~/copias/spoolman`, sin poder escribir ni salir de esa carpeta.
@@ -37,8 +37,8 @@ Contenido de cada copia:
 | `copia_spoolman.py` | Servidor | `~/copia_spoolman/` |
 | `copia.ini.ejemplo` | Servidor | Opcional: `~/copia_spoolman/copia.ini` si se cambian rutas o el nº de copias |
 | `copia-spoolman.service`, `copia-spoolman.timer` | Servidor | `~/.config/systemd/user/` |
-| `traer_copias.sh` | NAS | `/volume1/copias/scripts_nas/` |
-| `traer_copias.conf.ejemplo` | NAS | Rellenar y guardar como `/volume1/copias/scripts_nas/traer_copias.conf` |
+| `traer_copias.sh` | NAS | `TU_RUTA/scripts_nas/` (`TU_RUTA`: ver §4, paso 1) |
+| `traer_copias.conf.ejemplo` | NAS | Rellenar y guardar como `TU_RUTA/scripts_nas/traer_copias.conf` |
 
 > [!IMPORTANT]
 > `traer_copias.sh` debe tener finales de línea LF (como está en el repositorio). Si se edita en Windows, comprobar en Notepad++ o VS Code que sigue en LF. `traer_copias.conf` admite CRLF.
@@ -69,17 +69,16 @@ systemctl --user list-timers                   # debe aparecer copia-spoolman.ti
 - Registro: `journalctl --user -u copia-spoolman -n 50`. Última copia correcta: `cat ~/copias/spoolman/.ultima_copia_ok`.
 - Comprobar que existe `rrsync`: `which rrsync` (viene con el paquete `rsync` en Ubuntu ≥ 22.04). Si no está: `sudo apt install rsync`.
 
-## **4. INSTALACIÓN EN EL NAS (DS418j, DSM 7)**
+## **4. INSTALACIÓN EN EL NAS (SYNOLOGY, DSM 7)**
 
-0. Las rutas usan `/volume1`; si la carpeta compartida está en otro volumen, comprobarlo con `ls -d /volume*/copias` y usar ese.
-1. **Carpeta compartida:** Panel de control → Carpeta compartida → Crear → `copias`. Permisos: solo el administrador. Dentro, crear las subcarpetas `spoolman` y `scripts_nas` (File Station).
+1. **Carpeta compartida:** Panel de control → Carpeta compartida → Crear → `copias`. Permisos: solo el administrador. Dentro, crear las subcarpetas `spoolman` y `scripts_nas` (File Station). `TU_RUTA` es la ruta completa de esta carpeta, por ejemplo `/volume1/copias`: se ve en File Station (clic derecho → Propiedades → Ubicación). Sustitúyela en todos los pasos.
 2. **Correo de avisos:** Panel de control → Notificación → Correo electrónico: configurar el remitente, **añadir un perfil de destinatario** (sin él no llega ningún aviso) y enviar un correo de prueba.
 3. **SSH del NAS** (solo para la instalación): Panel de control → Terminal y SNMP → Habilitar servicio SSH. Se puede desactivar al terminar; el NAS no lo necesita para traer las copias.
-4. **Subir** `traer_copias.sh` a `copias/scripts_nas` con File Station y crear allí `traer_copias.conf` a partir del `.ejemplo` (`ORIGEN=USUARIO@TU_IP`, `PUERTO` del SSH del servidor, `DESTINO=/volume1/copias/spoolman`).
+4. **Subir** `traer_copias.sh` a `copias/scripts_nas` con File Station y crear allí `traer_copias.conf` a partir del `.ejemplo` (`ORIGEN=USUARIO@TU_IP`, `PUERTO` del SSH del servidor, `DESTINO=TU_RUTA/spoolman`).
 5. **Clave SSH del NAS** (por SSH en el NAS, como root: `sudo -i`):
 
    ```bash
-   cd /volume1/copias/scripts_nas
+   cd TU_RUTA/scripts_nas
    ssh-keygen -t ed25519 -N "" -C nas-copias -f clave_nas
    chmod 600 clave_nas traer_copias.conf
    cat clave_nas.pub
@@ -94,14 +93,14 @@ systemctl --user list-timers                   # debe aparecer copia-spoolman.ti
 7. **Primera ejecución a mano** en el NAS (como root). Guarda la huella del servidor en `known_hosts` y trae la primera copia:
 
    ```bash
-   sh /volume1/copias/scripts_nas/traer_copias.sh; echo "código $?"
+   sh TU_RUTA/scripts_nas/traer_copias.sh; echo "código $?"
    ```
 
    Debe mostrar `OK  copia_spoolman_...` y terminar con código 0.
 8. **Tarea programada:** Panel de control → Programador de tareas → Crear → Tarea programada → Script definido por el usuario.
    - General: nombre `Traer copias Spoolman`, usuario `root`.
    - Programación: diaria, 04:30.
-   - Configuración de tarea: marcar «Enviar detalles de ejecución por correo electrónico» y «Enviar detalles de ejecución solo cuando el script termine de forma anómala». Script: `sh /volume1/copias/scripts_nas/traer_copias.sh`
+   - Configuración de tarea: marcar «Enviar detalles de ejecución por correo electrónico» y «Enviar detalles de ejecución solo cuando el script termine de forma anómala». Script: `sh TU_RUTA/scripts_nas/traer_copias.sh`
    - Probar con «Ejecutar» y ver el resultado en Acción → Ver resultado.
 9. **Comprobar el aviso:** poner `MAX_HORAS=0` en `traer_copias.conf`, ejecutar la tarea, confirmar que llega el correo y volver a `MAX_HORAS=26`.
 

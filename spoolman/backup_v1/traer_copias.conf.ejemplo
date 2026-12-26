@@ -1,5 +1,4 @@
 # Configuración de traer_copias.sh (v1). Copiar como traer_copias.conf en el NAS.
-# No se publica: lleva el usuario y la IP del servidor.
 
 # Usuario e IP del servidor. La clave del NAS está limitada con rrsync -ro
 # a la carpeta de copias, así que no hace falta indicar la ruta remota.
@@ -8,11 +7,12 @@ ORIGEN=USUARIO@TU_IP
 # Puerto SSH del servidor (22 si no se ha cambiado)
 PUERTO=22
 
-# Carpeta compartida del NAS donde se guardan las copias
-DESTINO=/volume1/CARPETA_COMPARTIDA/spoolman
+# Carpeta del NAS donde se guardan las copias. Cambia TU_RUTA por la ruta completa
+# de tu carpeta compartida, por ejemplo /volume1/copias
+DESTINO=TU_RUTA/spoolman
 
 # Clave privada SSH del NAS (por defecto: clave_nas junto al script)
-#CLAVE=/volume1/RUTA/clave_nas
+#CLAVE=TU_RUTA/scripts_nas/clave_nas
 
 # Aviso si la copia más reciente es más antigua que esto (horas)
 MAX_HORAS=26
