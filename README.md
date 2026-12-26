@@ -121,4 +121,4 @@ En los archivos, `TU_IP` es la IP de tu servidor e `IP_IMPRESORA`, la de tu impr
 
 - **Código y documentación:** [MIT](LICENSE).
 - **Piezas 3D** (`impresion_3d/`: STL, STEP, 3MF e imágenes): [CC BY 4.0](impresion_3d/LICENSE). Puedes usarlas, modificarlas y venderlas citando al autor (NewbieMakerLearning).
-- **De terceros:** `cajas_filamento_v2.tft` lleva incrustada la fuente Bahnschrift, de Microsoft, que no queda cubierta por la licencia de este proyecto. La fuente Oswald de la página lleva su propia licencia (`static/oswald-LICENSE.txt`). Las marcas y los programas citados son de sus dueños.
+- **De terceros:** `cajas_filamento_v2.tft` y `cajas_filamento_v2.HMI` llevan incrustada la fuente Bahnschrift, de Microsoft, que no queda cubierta por la licencia de este proyecto. La fuente Oswald de la página lleva su propia licencia (`static/oswald-LICENSE.txt`). Las marcas y los programas citados son de sus dueños.

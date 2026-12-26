@@ -6,9 +6,8 @@ esphome/secrets.yaml
 *.ini
 spoolman/*.csv
 
-# Proyecto de Nextion Editor y fuentes generadas
+# Fuentes generadas con Nextion Editor
 Nextion/interfaz_hmi/*.zi
-Nextion/interfaz_hmi/*.HMI
 
 # Registros
 *.log
