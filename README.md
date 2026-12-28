@@ -24,6 +24,12 @@ El sistema tiene dos partes. **Puedes montar solo la primera.**
 > [!IMPORTANT]
 > El descuento automático solo se ha probado con la Creator 5 Pro: usa su API local. Con otra impresora sirven Spoolman, la página de bobinas y los gramos en la pantalla, pero los pesos se corrigen a mano con la báscula.
 
+La **página de bobinas** de la parte 2, con datos de ejemplo (todas las pantallas, en su [LEEME](pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/LEEME.md)):
+
+| **Bobinas** | **Extrusores** | **Avisos** |
+|---|---|---|
+| ![Lista de bobinas por caja](pagina_bobinas/img/bobinas.png) | ![Bobina de cada extrusor](pagina_bobinas/img/extrusores.png) | ![Qué comprar y retales](pagina_bobinas/img/avisos.png) |
+
 ---
 
 ## **QUÉ NECESITAS**

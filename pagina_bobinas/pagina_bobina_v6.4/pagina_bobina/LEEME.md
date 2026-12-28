@@ -8,6 +8,30 @@ Cómo instalar y actualizar la página de bobinas y el puente en tu servidor.
 
 `USUARIO`, `TU_IP` y `PUERTO` son el usuario, la IP y el puerto SSH de tu servidor.
 
+## **QUÉ SE PUEDE HACER**
+
+Se usa desde el móvil o el PC. Los pesos y trabajos de estas capturas son de ejemplo.
+
+| **Bobinas** | **Ficha de una bobina** | **Acciones de la ficha** |
+|---|---|---|
+| ![Lista de bobinas agrupada por caja, con buscador](../../img/bobinas.png) | ![Ficha con los gramos que quedan, la tara y las fechas de secado y vacío](../../img/ficha.png) | ![Botones de carga, ubicación, báscula, secado y fin de la bobina](../../img/ficha_acciones.png) |
+| Todas las bobinas por caja, con lo que queda en cada una. Se busca por nombre, marca, material, caja o número. | Gramos que quedan, tara, dónde está, en qué extrusor y cuándo se secó. Cada ⓘ explica el dato. | Cargarla en un extrusor, cambiarla de caja, corregir el peso, anotar el secado o darla por acabada. Abajo, el historial, con «Deshacer» en la última acción. |
+
+| **Extrusores** | **Elegir la bobina de un extrusor** | **Gastar retales juntos** |
+|---|---|---|
+| ![Bobina y boquilla de cada extrusor](../../img/extrusores.png) | ![Lista con buscador para elegir la bobina cargada](../../img/elegir_bobina.png) | ![Casillas para marcar los extrusores que se relevan](../../img/retales.png) |
+| Qué bobina lleva cada extrusor. Es lo que usa el puente para saber de cuál descontar. | Se toca la bobina que has cargado. «Dejar vacío» la quita. | Se marcan los extrusores que se relevan entre sí en la próxima impresión. |
+
+| **Avisos** | **Trabajos** | **Trabajo pendiente** |
+|---|---|---|
+| ![Referencias que comprar y retales](../../img/avisos.png) | ![Impresiones con su estado y los gramos descontados](../../img/trabajos.png) | ![Trabajo sin descontar, con el motivo y los botones Aplicar y Descartar](../../img/trabajo_pendiente.png) |
+| Qué comprar, retales por gastar, cosas que revisar, boquillas con muchas horas y bobinas acabadas. | Cada impresión con los gramos descontados. | Si algo no cuadra, no descuenta: dice el motivo y tú decides si aplicarlo o descartarlo. |
+
+| **Corregir con la báscula** | **Boquillas** |
+|---|---|
+| ![Peso medido, tara y diferencia antes de guardar](../../img/bascula.png) | ![Horas y kilos de una boquilla por tipo de filamento](../../img/boquilla.png) |
+| Escribes el peso de la báscula, resta la tara y enseña la diferencia antes de guardar. | Horas y kilos de cada una, aviso para revisarla y botón para ponerla a cero al cambiarla. |
+
 ## **1. PRIMERA INSTALACIÓN**
 
 Antes tienes que tener [Spoolman en marcha y las bobinas dadas de alta](../../../spoolman/docs/INSTRUCCIONES.md). El servidor necesita Docker y Python 3.
