@@ -65,7 +65,7 @@ Una fila por referencia (marca, gama y color), aunque tengas varias bobinas igua
 
 | **Columna** | **Qué poner** |
 |---|---|
-| `id_catalogo` | Un número único que no se reutiliza nunca. **El mismo** que en `esphome/cajas/catalogo.csv`: la pantalla lo usa para comprobar que la bobina es la que toca |
+| `id_catalogo` | Un número único que no se reutiliza nunca. La pantalla lo usa para saber qué referencia hay en cada caja |
 | `nombre` | Marca, gama y color. Tus perfiles de Flash Studio tienen que **empezar por este nombre** |
 | `fabricante`, `material` | Texto. El material, como en la impresora: `PLA`, `PETG`, `ASA`… |
 | `densidad` | En g/cm³, de la ficha del fabricante |
@@ -144,7 +144,7 @@ No lo uses después: volvería a poner las taras de los CSV sobre las medidas co
 
 ### **1.5 AÑADIR UNA BOBINA EN LA PÁGINA**
 
-Se hace en la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md), desde el PC o el móvil. No se toca ningún CSV.
+Se hace en la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.6/pagina_bobina/LEEME.md), desde el PC o el móvil. No se toca ningún CSV.
 
 1. Pesa la bobina sin caja, bolsa ni desecante.
 2. «Bobinas» → **«Nueva bobina»** (pide el PIN).
@@ -156,7 +156,7 @@ Se hace en la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.5/pagin
 
 Una bobina empezada de un carrete sin ninguna tara no se puede dar de alta: no se sabe cuánto filamento queda.
 
-Si la referencia es nueva y va a una caja seca, la página da la línea para el catálogo de la pantalla ([esphome/cajas/README.md](../../esphome/cajas/README.md), «Añadir una bobina más adelante»).
+Si la referencia es nueva, sale sola en la pantalla en 5 minutos como máximo (página v6.6 y firmware v3). Su nombre corto, humedad y secado se cambian en «Bobinas» → «Pantalla de las cajas». Si el material no es PLA, PETG, ASA, ASA-CF o TPU, no sale hasta rellenarlos ahí.
 
 > [!IMPORTANT]
 > Da de alta cada bobina en un solo sitio. Si la das de alta en la página y después rellenas su fila en `pesaje.csv`, `alta_bobinas.py` la crearía otra vez.
@@ -167,7 +167,7 @@ Si la referencia es nueva y va a una caja seca, la página da la línea para el 
 
 ### **PONER EN MARCHA EL VIGILANTE (UNA SOLA VEZ)**
 
-Después de instalar la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md):
+Después de instalar la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.6/pagina_bobina/LEEME.md):
 
 1. Copia `config.ini.ejemplo` como `config.ini`. Pon `TU_IP` y el token, que está en `~/pagina_bobina/data/token_api.txt` del servidor.
 2. `python vigilante.py --prueba` abre un aviso de ejemplo.
@@ -202,7 +202,7 @@ Después de instalar la [página de bobinas](../../pagina_bobinas/pagina_bobina_
 
 ### **ACTUALIZAR LA PÁGINA**
 
-`python instalar_pagina.py`, en la carpeta `spoolman`. Pasos en el [LEEME de la página](../../pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md).
+`python instalar_pagina.py`, en la carpeta `spoolman`. Pasos en el [LEEME de la página](../../pagina_bobinas/pagina_bobina_v6.6/pagina_bobina/LEEME.md).
 
 ---
 

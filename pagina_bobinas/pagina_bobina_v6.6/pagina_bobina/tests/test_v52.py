@@ -78,7 +78,7 @@ class PruebasV52(unittest.TestCase):
         self.assertTrue(r.content_type.startswith("text/plain"))
         lineas = r.get_data(as_text=True).splitlines()
         self.assertEqual(len(lineas), 21)
-        self.assertEqual(lineas[0], "v1")
+        self.assertRegex(lineas[0], r"^v1;[0-9a-f]{8}$")
         self.assertEqual(lineas[1], "1;1;7;845;0")
         self.assertEqual(lineas[6], "6;0;0;-1;0")
         self.assertEqual(lineas[11], "11;4;9;140;1")

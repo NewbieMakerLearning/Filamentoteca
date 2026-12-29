@@ -9,7 +9,7 @@
 </head>
 <body>
   <nav>
-    <a href="{{ url_for('lista') }}"{% if request.endpoint in ('lista', 'ficha', 'nueva', 'nueva_bobina', 'nueva_referencia', 'nueva_guardar', 'nueva_hecha') %} aria-current="page"{% endif %}>Bobinas</a>
+    <a href="{{ url_for('lista') }}"{% if request.endpoint in ('lista', 'ficha', 'nueva', 'nueva_bobina', 'nueva_referencia', 'nueva_guardar', 'nueva_hecha', 'pantalla', 'pantalla_ref') %} aria-current="page"{% endif %}>Bobinas</a>
     <a href="{{ url_for('extrusores') }}"{% if request.endpoint in ('extrusores', 'elegir_bobina', 'boquilla') %} aria-current="page"{% endif %}>Extrusores</a>
     <a href="{{ url_for('avisos') }}"{% if request.endpoint == 'avisos' %} aria-current="page"{% endif %}>Avisos{% set na = numero_avisos() %}{% if na %} ({{ na }}){% endif %}</a>
     <a href="{{ url_for('lista_trabajos') }}"{% if request.endpoint in ('lista_trabajos', 'ver_trabajo') %} aria-current="page"{% endif %}>Trabajos{% if pendientes %} ({{ pendientes }} pendiente{{ 's' if pendientes > 1 }}){% endif %}</a>

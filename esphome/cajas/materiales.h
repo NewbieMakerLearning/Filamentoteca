@@ -68,6 +68,7 @@ static const Material MATERIALES[N_MAT] = {
 
 static const MaterialId MAT_GENERICO[N_FAM] = {MAT_GEN_PLA, MAT_GEN_PETG, MAT_GEN_ASA, MAT_GEN_ASACF, MAT_GEN_TPU};
 
+// Referencia compilada (catálogo de fábrica). Desde la v3 el catálogo en uso llega de la página de bobina.
 struct Referencia {
   uint16_t id;
   Familia fam;

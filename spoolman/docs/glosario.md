@@ -20,6 +20,9 @@ Todos los pesos en gramos (g). "Neto" = solo filamento; "bruto" = filamento + bo
 | `id_catalogo` | extra `id_catalogo` | — | Número fijo de la referencia. El mismo que usa la pantalla de las cajas (ESP32). No se reutiliza nunca. | La página al crear una referencia; `alta_filamentos.py` en la carga inicial |
 | `grupo_tara` | extra `grupo_tara` | — | Grupo de tara al que pertenece. | La página; `alta_filamentos.py` en la carga inicial |
 | `umbral_compra` | extra `umbral_compra` | g | Si el total de **todas** las bobinas de esta referencia baja de este valor, la caja muestra `COMPRAR`. | `alta_filamentos.py` pone 150 si falta; tú lo cambias en Spoolman (el script no lo pisa). |
+| — | extra `pantalla_familia`, `pantalla_corto` | — | Botón de la Nextion en el que sale y nombre corto (`\|` = salto de línea). Vacíos: los propone la página. | La página, «Pantalla de las cajas» |
+| — | extra `hr_ok`, `hr_secar` | % | Humedad: OK por debajo del primero, SECAR por encima del segundo. | La página |
+| — | extra `secado_c`, `secado_h`, `secado_confirmado` | °C, h | Secado (0 h = sin dato) y si está confirmado con el fabricante. | La página |
 | `peso_nominal_g` | `weight` | g | Filamento que trae una bobina nueva (1000; 750 en Innovatefil ASA-CF y Smartfil TPU). | `alta_filamentos.py` |
 | `densidad` | `density` | g/cm³ | Para pasar metros a gramos. | `alta_filamentos.py` |
 

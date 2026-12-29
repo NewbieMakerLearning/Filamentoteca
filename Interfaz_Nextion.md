@@ -149,32 +149,29 @@ v2: 90 componentes de datos + 10 zonas táctiles + `mGrp`: muy por debajo del l�
 
 | **Dato** | **Dónde** | **Motivo** |
 |---|---|---|
-| Tabla de materiales (umbrales, secado) | `materiales.h`, compilado | Cambia muy poco |
-| Catálogo de referencias | `catalogo.csv` → `generar_catalogo.py` → `referencias.h` y `catalogo_opciones.yaml`, compilados | Ver nota abajo |
+| Umbrales y secado | En cada referencia del catálogo; `materiales.h`, compilado, solo para «Otro…» y el catálogo de fábrica | Un material nuevo no pide OTA |
+| Catálogo de referencias | Flash; se descarga de la página de bobinas (`GET /api/catalogo`) cuando cambia. `referencias.h`, compilado, hasta la primera descarga o si no usas la página | Spoolman es la fuente |
 | MAC → caja (F1–F20) | Sustituciones del YAML (`!secret mac_fN`) | Fijo |
-| Referencia asignada a cada caja | 20 `select` (template) con `restore_value` | Persistente en flash |
+| Referencia asignada a cada caja | Flash, por id. Los 20 `select` de la web son solo la vista | Persistente aunque cambie la lista |
 | Texto de "Otro…" de cada caja | 20 entidades `text` (template) con `restore_value`, máx. 40 | Editable también desde la web |
 | Gramos y avisos (v2) | RAM; se piden a la página de bobina cada 5 min, al despertar y al cambiar una asignación | Spoolman es la fuente |
 
-**Formato del catálogo** ([esphome/cajas/catalogo.csv](esphome/cajas/catalogo.csv), separador `;`, un registro por bobina, mismos nombres que las fichas de calibración):
+**Formato del catálogo** (firmware v3 y página v6.6 o posteriores): primera línea `v1;crc;n`; después, una línea por referencia. El CRC-32 es de todo lo que va tras la primera línea. Una descarga incompleta se descarta y sigue el catálogo anterior.
 
 ```
-id;familia;material;corto;completo
-1;PLA;FF_PLA_BASIC;FF PLA Basic|Blanco;Flashforge PLA Basic blanco
+id;familia;ok;secar;°C;horas;confirmado;corto;completo
+1;PLA;30;40;50;6;1;FF PLA Basic|blanco;Flashforge PLA Basic blanco
 ```
 
-- `material` es una clave de `materiales.h` (umbrales y secado).
-- `|` en el nombre corto = salto de línea en la tarjeta (máx. 3 líneas, ~15 caracteres por línea; comprobar cada alta nueva en el simulador).
-
-- Cada caja guarda el **id estable**, no la posición en la lista: reordenar o añadir referencias no cambia lo asignado.
-- Un id no se reutiliza nunca.
-- Escrituras en flash solo al cambiar una asignación: desgaste despreciable.
+- `|` en el nombre corto = salto de línea en la tarjeta (máx. 3 líneas de 15 caracteres). Se edita en la página, «Pantalla de las cajas».
+- Cada caja guarda el **id**, no la posición en la lista. Un id no se reutiliza nunca.
+- Tope: 12 000 B, unas 170 referencias.
+- Escrituras en flash solo al cambiar una asignación o el catálogo: desgaste despreciable.
 
 > [!IMPORTANT]
-> **Alta de referencias** (la web de ESPHome solo muestra entidades sueltas y mantener con ella un catálogo de 31–50 registros sería incómodo y frágil):
-> - **Alta de referencias:** añadir una línea a `catalogo.csv`, ejecutar `generar_catalogo.py` y subir por OTA desde el panel ESPHome (unos minutos). `referencias.h` se genera; no se edita a mano. Procedimiento en [esphome/cajas/README.md](esphome/cajas/README.md).
-> - **Web del ESP32**: asignar una referencia a cada caja y escribir "Otro…", como respaldo de la pantalla.
-> - Mientras no se dé de alta una bobina nueva, se usa "Otro…".
+> **Alta de referencias:** en la página de bobinas, sin OTA. Sin la página, con `catalogo.csv` y OTA. Detalle en [esphome/cajas/README.md](esphome/cajas/README.md).
+> - **Material fuera de las cinco familias:** hay que indicar en la página su humedad, su secado y en qué botón sale. Un botón más exigiría cambiar la interfaz.
+> - **Web del ESP32:** asigna una referencia a cada caja y escribe «Otro…», como respaldo de la pantalla.
 
 ---
 

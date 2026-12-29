@@ -46,6 +46,11 @@ class SpoolmanFalso:
             raise ErrorSpoolman("Spoolman no responde (prueba)")
         return self.datos.get(i)
 
+    def filamentos(self):
+        if self.caido:
+            raise ErrorSpoolman("Spoolman no responde (prueba)")
+        return list({b["filament"].get("id"): b["filament"] for b in self.datos.values()}.values())
+
     def bobinas(self):
         if self.caido:
             raise ErrorSpoolman("Spoolman no responde (prueba)")

@@ -24,14 +24,6 @@ CAMPOS_FILAMENTO = {                   # clave: (nombre visible, tipo, unidad)
 }
 CAMPOS_BOBINA = {"tara_provisional": ("Tara provisional", "boolean", None)}
 
-# Pantalla de las cajas: claves de materiales.h (firmware)
-CLAVES_NEXTION = {"FF_PLA_BASIC", "FF_PLA_PRO", "FF_PLA_HS", "FF_HS_PLA_PLUS", "SUNLU_PLA", "SUNLU_PLA_PLUS",
-                  "SUNLU_PLA_PLUS2", "SUNLU_PLA_MATTE", "SM3D_PLA_MATTE", "ESUN_EPETG_LITE", "SUNLU_PETG",
-                  "FF_ASA_BASIC", "SM3D_ASA", "INNOVATEFIL_ASA_CF", "SMARTFIL_FLEX_93A"}
-GRUPO_A_CLAVE = {"FF_HS_PLA": "FF_PLA_HS", "SMARTFIL_TPU": "SMARTFIL_FLEX_93A"}      # las que no se llaman igual
-CLAVE_FAMILIA = {"PLA": "FF_PLA_BASIC", "PETG": "SUNLU_PETG", "ASA": "FF_ASA_BASIC",
-                 "ASA-CF": "INNOVATEFIL_ASA_CF", "TPU": "SMARTFIL_FLEX_93A"}
-
 CERROJO = threading.Lock()             # la página es un solo proceso con varios hilos: un alta cada vez
 
 
@@ -221,27 +213,3 @@ def ya_creada(bobinas, alta, id_filamento, calculo, ubicacion):
                 and (b.get("location") or "") == ubicacion):
             return b
     return None
-
-
-# ---------------------------------------------------- pantalla de las cajas
-def linea_nextion(fil):
-    """Línea para esphome/cajas/catalogo.csv, o None si no tiene id_catalogo o la pantalla no admite el material.
-    {"linea", "prestada": clave de otra marca de la misma familia, si no hay una propia}"""
-    idc, material = extra(fil, "id_catalogo"), fil.get("material") or ""
-    if not idc or material not in CLAVE_FAMILIA:
-        return None
-    grupo = extra(fil, "grupo_tara") or ""
-    clave = GRUPO_A_CLAVE.get(grupo, grupo)
-    prestada = "" if clave in CLAVES_NEXTION else CLAVE_FAMILIA[material]
-    completo = re.sub(r"[;·|]", " ", fil.get("name") or "")
-    return {"linea": f"{idc};{material};{prestada or clave};{nombre_corto(completo)};{completo}", "prestada": prestada}
-
-
-def nombre_corto(nombre, ancho=14, lineas=3):
-    """Reparte el nombre en 3 líneas de 14 caracteres; lo que no cabe se corta."""
-    salida = [""]
-    for p in nombre.split():
-        if salida[-1] and len(salida[-1]) + 1 + len(p) > ancho:
-            salida.append("")
-        salida[-1] = f"{salida[-1]} {p}".strip()
-    return "|".join(s[:ancho] for s in salida[:lineas])

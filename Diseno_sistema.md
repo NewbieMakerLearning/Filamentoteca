@@ -169,7 +169,7 @@ Son los valores de `esphome/cajas/materiales.h`. Para añadir otra marca o gama:
 - Cada referencia lleva asociada su familia de material → umbrales y secado automáticos (tabla 6.1).
 - **Selección en dos pasos**: 1) familia (PLA / PETG / ASA / ASA-CF / TPU); 2) referencia dentro de la familia, paginada.
 - Cada familia incluye **"Otro…"** con texto libre para la referencia, usando los umbrales de la familia (bobinas aún no dadas de alta).
-- Alta de referencias nuevas: añadir una línea a `esphome/cajas/catalogo.csv`, ejecutar `generar_catalogo.py` (genera `referencias.h`, que no se edita a mano) y subir por OTA. Procedimiento en [esphome/cajas/README.md](esphome/cajas/README.md). Mientras tanto se usa "Otro…".
+- Alta de referencias nuevas: en la página de bobinas, sin OTA (firmware v3 y página v6.6 o posteriores). Sin la página: `esphome/cajas/catalogo.csv` y OTA. Procedimiento en [esphome/cajas/README.md](esphome/cajas/README.md).
 - Editables desde:
   1. **Nextion**: tocar recuadro → familia → referencia.
   2. **Página web del ESP32** desde el móvil (respaldo): asignar referencia a cada caja y escribir "Otro…" con el teclado del móvil.
@@ -182,7 +182,7 @@ Son los valores de `esphome/cajas/materiales.h`. Para añadir otra marca o gama:
 
 ## **7. PESO DE LAS BOBINAS**
 
-- El ESP32 no consulta Spoolman directamente, sino `GET /api/cajas?f=txt` de la página de bobinas: ~300 B de texto, una línea por caja. El JSON de Spoolman con todas las bobinas ocupa mucho más y su formato puede cambiar al actualizarlo; así solo hay que adaptar la página.
+- El ESP32 no consulta Spoolman directamente, sino `GET /api/cajas?f=txt` y `GET /api/catalogo` de la página de bobinas: ~300 B de texto, una línea por caja. El JSON de Spoolman con todas las bobinas ocupa mucho más y su formato puede cambiar al actualizarlo; así solo hay que adaptar la página.
 - El descuento usa los gramos del laminador por extrusor. Contrastado con báscula, la diferencia fue de 0,03 a 0,45 g por impresión.
 - Los umbrales de `COMPRAR` y `HAY RECAMBIO` están en la sección `[cajas]` de `config_pagina.ini`.
 - Instalación y uso: [INSTRUCCIONES.md](spoolman/docs/INSTRUCCIONES.md).

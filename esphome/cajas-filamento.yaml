@@ -1,7 +1,8 @@
 # Cajas secas de filamento: 20 sensores LYWSD03MMC (pvvx) -> ESP32-S3 -> Nextion NX8048P070-011C-Y
-# v2 (17-12-2026): F1–F20 en dos grupos que alternan en main; gramos y avisos desde la página de bobina.
+# v2: F1–F20 en dos grupos que alternan en main; gramos y avisos desde la página de bobina.
 # Diseño: ../Diseno_sistema.md · Pantalla: ../Interfaz_Nextion.md
-# Antes de compilar: python cajas/generar_catalogo.py (si ha cambiado cajas/catalogo.csv)
+# v3: el catálogo de bobinas llega de la página (v6.6 o posterior); una referencia nueva no pide OTA.
+# Sin la página: python cajas/generar_catalogo.py antes de compilar, si has cambiado cajas/catalogo.csv
 
 substitutions:
   mac_f1: !secret mac_f1
@@ -28,6 +29,7 @@ substitutions:
   rotacion_s: "30"               # main alterna F1–F10 / F11–F20 cada X s (0 = no alterna)
   id_mgrp: "114"                 # id de la zona táctil mGrp de la cabecera en el HMI v2 (verificado 21-12-2026; -1 = sin cabecera táctil)
   url_cajas: "http://TU_IP:7913/api/cajas?f=txt"           # página de bobinas v5.2 o posterior, en tu servidor
+  url_catalogo: "http://TU_IP:7913/api/catalogo"           # página de bobinas v6.6 o posterior, en tu servidor
   url_tft: "http://TU_IP:8088/cajas_filamento.tft"   # servidor temporal, solo al subir la interfaz (ver cajas/README.md)
 
 esphome:
@@ -220,11 +222,26 @@ script:
                 on_error:
                   then:
                     - lambda: "cajas::error_pesos();"
+  - id: bajar_catalogo
+    mode: single
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - http_request.get:
+                url: ${url_catalogo}
+                capture_response: true
+                max_response_buffer_size: 13000   # catálogo: 12 000 B como máximo (página) + cabecera
+                on_response:
+                  then:
+                    - lambda: "cajas::recibir_catalogo(response->status_code, body);"
 
 interval:
   - interval: 1s
     then:
       - lambda: "if (cajas::procesar()) id(pedir_pesos).execute();"
+      - lambda: "if (cajas::quiere_catalogo()) id(bajar_catalogo).execute();"
   - interval: 5min
     then:
       - lambda: "cajas::pedir_pesos_ya();"

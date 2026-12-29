@@ -14,6 +14,7 @@ from flask import Flask, abort, flash, redirect, render_template, request, sessi
 
 import altas as al
 import boquillas as bq
+import pantalla as pt
 import trabajos as tr
 from configuracion import cargar_config, leer_coste
 from db import BaseDatos
@@ -21,7 +22,7 @@ from impresora import Impresora
 from seguridad import Limitador, comprobar_pin
 from spoolman import ErrorSpoolman, Spoolman, extra
 
-VERSION = "v6.5"
+VERSION = "v6.6"
 N_CAJAS = 20                       # cajas F1–F20 (v5.2; antes F1–F10)
 UBICACIONES = [f"Caja F{i}" for i in range(1, N_CAJAS + 1)] + ["Bolsa"]
 AVISO_CAJA = {"": 0, "COMPRAR": 1, "RECAMBIO": 2, "VARIAS": 3}   # códigos de /api/cajas
@@ -450,7 +451,46 @@ def crear_app(cfg=None, cliente=None, impresora=None):
         b = obtener(id_bobina)
         fil = b.get("filament") or {}
         return render_template("nueva_hecha.html", b=resumen(b), ref=request.args.get("ref") == "1",
-                               nextion=al.linea_nextion(fil), id_catalogo=extra(fil, "id_catalogo"))
+                               p=pt.datos(fil, sp.filamentos()))
+
+    # --------------------------------------- v6.6: pantalla de las cajas
+    @app.get("/pantalla")
+    def pantalla():
+        """Lo que la Nextion sabe de cada referencia; las que faltan por rellenar, primero."""
+        filamentos = sp.filamentos()
+        filas = [{"id": f["id"], "nombre": f.get("name") or f"Filamento #{f['id']}", "material": f.get("material") or "",
+                  **pt.datos(f, filamentos)} for f in filamentos]
+        filas.sort(key=lambda x: (x["sale"], pt.FAMILIAS.index(x["familia"]) if x["familia"] else -1, al.simple(x["nombre"])))
+        return render_template("pantalla.html", filas=filas, fuera=pt.catalogo(filamentos)[2])
+
+    @app.route("/pantalla/<int:id_filamento>", methods=["GET", "POST"])
+    @requiere_pin
+    def pantalla_ref(id_filamento):
+        filamentos = sp.filamentos()
+        fil = next((f for f in filamentos if f["id"] == id_filamento), None)
+        if fil is None:
+            abort(404)
+        d = pt.datos(fil, filamentos)
+        if request.method == "GET":
+            v = {k: "" if d[k] is None else str(d[k]) for k in ("familia", "hr_ok", "hr_secar", "secado_c", "secado_h")}
+            v["confirmado"] = "1" if d["confirmado"] else ""
+            v.update({f"linea{i}": x for i, x in enumerate(d["corto"].split("|"), 1)})
+            return render_template("pantalla_ref.html", fil=fil, d=d, v=v, familias=pt.FAMILIAS)
+        if request.form.get("csrf") != session.get("csrf"):
+            abort(400)
+        try:
+            valores = pt.leer(request.form)
+        except ValueError as x:
+            return render_template("pantalla_ref.html", fil=fil, d=d, v=request.form, familias=pt.FAMILIAS, error=str(x)), 400
+        if pt.guardar(sp, fil, valores) is None:
+            abort(404)
+        flash(f"Guardado: {fil.get('name')}. La pantalla lo recoge en 5 minutos como máximo.")
+        return redirect(url_for("pantalla"))
+
+    @app.get("/api/catalogo")
+    def api_catalogo():
+        """v6.6: catálogo para el ESP32, en texto. Formato en pantalla.catalogo(). Sin token, como /api/cajas."""
+        return pt.catalogo(sp.filamentos())[0], 200, {"Content-Type": "text/plain; charset=utf-8"}
 
     @app.route("/extrusores")
     def extrusores():
@@ -900,7 +940,7 @@ def crear_app(cfg=None, cliente=None, impresora=None):
         si no, RECAMBIO si la bobina de la caja < umbral_bajo_g y queda otra de la misma referencia;
         VARIAS si hay más de una bobina activa con la misma caja (error de ubicación).
         Con ?f=txt responde en texto plano (lo que usa el ESP32, sin biblioteca JSON):
-          primera línea "v1"; después una línea por caja "c;b;cat;g;a" (g = -1 si no hay dato)."""
+          primera línea "v1;crc" (crc del catálogo, v6.6: si cambia, el ESP32 pide /api/catalogo); después una línea por caja "c;b;cat;g;a" (g = -1 si no hay dato)."""
         bobinas = sp.bobinas()
         por_ref = {}
         for b in bobinas:
@@ -931,7 +971,11 @@ def crear_app(cfg=None, cliente=None, impresora=None):
                           "g": None if resto is None else int(round(max(0.0, resto))),
                           "a": AVISO_CAJA[aviso]})
         if request.args.get("f") == "txt":
-            lineas = ["v1"] + [f"{x['c']};{x['b']};{x['cat']};{-1 if x['g'] is None else x['g']};{x['a']}"
+            try:
+                cabecera = "v1;" + pt.catalogo(sp.filamentos())[1]
+            except ErrorSpoolman:           # sin catálogo, los gramos salen igual
+                cabecera = "v1"
+            lineas = [cabecera] + [f"{x['c']};{x['b']};{x['cat']};{-1 if x['g'] is None else x['g']};{x['a']}"
                                for x in cajas]
             return "\n".join(lineas) + "\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
         return {"v": 1, "cajas": cajas}

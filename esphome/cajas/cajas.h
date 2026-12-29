@@ -1,5 +1,7 @@
 // Lógica de las cajas de filamento: estados, pantalla Nextion y navegación.
 // Especificación: Interfaz_Nextion.md. Ids de páginas y componentes: §10 de ese documento.
+// v3 (29-12-2026): el catálogo llega de la página de bobina (/api/catalogo) y se guarda en flash; umbrales y
+// secado por referencia; cada caja guarda el id de su referencia, no la posición en la lista.
 // v2.2 (22-12-2026): reintento de los gramos cada 30 s si no hay datos. v2.1: limpieza al cambiar de grupo.
 // v2 (17-12-2026): 20 cajas en 2 grupos de 10 que alternan en main; gramos, avisos y comprobación
 // cruzada desde la página de bobina (/api/cajas?f=txt); batería con icono de 4 niveles.
@@ -14,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -72,10 +75,18 @@ struct Peso {
   uint8_t aviso = AV_NADA;
 };
 
-enum TipoAsig : uint8_t { A_VACIA, A_REF, A_OTRO, A_DESCONOCIDA };
+// Referencia del catálogo en uso.
+struct Ref {
+  uint16_t id = 0;
+  Familia fam = FAM_PLA;
+  Material mat{};
+  std::string corto, completo;   // corto: "|" = salto de línea
+};
+
+enum TipoAsig : uint8_t { A_VACIA = 0, A_REF = 1, A_OTRO = 2, A_DESCONOCIDA = 3 };
 struct Asignacion {
   TipoAsig tipo = A_VACIA;
-  const Referencia *ref = nullptr;
+  const Ref *ref = nullptr;
   int id = 0;
   Familia fam = FAM_PLA;
 };
@@ -165,45 +176,221 @@ static std::string coma(std::string s) {
 static std::string opcion(int n) { return sel[n] != nullptr ? std::string(sel[n]->current_option()) : std::string(OPC_VACIA); }
 static std::string texto_otro(int n) { return txt[n] != nullptr ? txt[n]->state : std::string(); }
 
-static const Referencia *buscar_ref(int id) {
-  for (int i = 0; i < N_CATALOGO; i++)
-    if (CATALOGO[i].id == id)
-      return &CATALOGO[i];
-  return nullptr;
+// ---------------------------------------------------------------- Catálogo y asignaciones (v3)
+// El catálogo en uso: el de la página; si nunca ha llegado, el compilado en referencias.h.
+static std::vector<Ref> catalogo;
+static uint32_t crc_catalogo = 0;        // crc que dio la página (0 = catálogo compilado)
+static bool pedir_catalogo = false;      // la página anuncia otro crc: hay que descargarlo
+static std::vector<std::string> opciones, opciones_ant;  // los select guardan punteros a estos textos
+
+// Lo que hay en cada caja. Se guarda por id: ESPHome guarda la posición en la lista y la lista cambia.
+struct AsigGuardada {
+  uint16_t id;
+  uint8_t tipo;   // TipoAsig (sin A_DESCONOCIDA)
+  uint8_t fam;
+};
+struct AsigFlash {
+  uint32_t marca;
+  AsigGuardada c[N];
+};
+static AsigFlash asig{};
+static bool iniciado = false;            // hasta init() se ignora lo que publiquen los select al arrancar
+static bool sincronizando = false;       // cambio hecho por el programa, no por el usuario
+
+static const size_t MAX_CATALOGO = 12288;
+struct CatFlash {
+  uint32_t marca, crc_pagina, crc_texto, largo;
+  char texto[MAX_CATALOGO];
+};
+static const uint32_t MARCA_ASIG = 0x33475341, MARCA_CAT = 0x33544143;
+static const uint32_t CLAVE_ASIG = 0xCA7A0301, CLAVE_CAT = 0xCA7A0302;
+static esphome::ESPPreferenceObject pref_asig, pref_cat;
+
+static uint32_t crc32(const char *d, size_t largo) {   // el mismo CRC-32 que zlib.crc32 en la página
+  uint32_t c = 0xFFFFFFFFUL;
+  for (size_t i = 0; i < largo; i++) {
+    c ^= (uint8_t) d[i];
+    for (int k = 0; k < 8; k++)
+      c = (c >> 1) ^ (0xEDB88320UL & (0UL - (c & 1UL)));
+  }
+  return c ^ 0xFFFFFFFFUL;
 }
 
-static std::string opcion_de(const Referencia &r) { return std::to_string(r.id) + " · " + r.completo; }
+static const Ref *buscar_en(const std::vector<Ref> &v, int id) {
+  for (auto &r : v)
+    if (r.id == id)
+      return &r;
+  return nullptr;
+}
+static const Ref *buscar_ref(int id) { return buscar_en(catalogo, id); }
 
-static Asignacion asignacion(int n) {
-  Asignacion a;
-  std::string op = opcion(n);
-  if (op.empty() || op == OPC_VACIA)
-    return a;
+static std::string opcion_de(const Ref &r) { return std::to_string(r.id) + " · " + r.completo; }
+
+// Una línea "id;familia;ok;secar;°C;h;confirmado;corto;completo".
+static bool leer_ref(const std::string &l, Ref &r) {
+  std::array<std::string, 9> c;
+  size_t ini = 0;
+  for (int i = 0; i < 9; i++) {
+    size_t fin = i < 8 ? l.find(';', ini) : l.size();
+    if (fin == std::string::npos)
+      return false;
+    c[i] = l.substr(ini, fin - ini);
+    ini = fin + 1;
+  }
+  int id = atoi(c[0].c_str()), ok = atoi(c[2].c_str()), secar = atoi(c[3].c_str());
+  int temp = atoi(c[4].c_str()), horas = atoi(c[5].c_str());
+  if (id < 1 || id > 65535 || ok < 1 || secar <= ok || secar > 99 || temp < 1 || temp > 255 || horas < 0 ||
+      horas > 255 || c[7].empty() || c[8].empty())
+    return false;
+  for (int i = 0; i < N_FAM; i++)
+    if (c[1] == FAM_NOMBRE[i]) {
+      r.id = id;
+      r.fam = (Familia) i;
+      r.mat = {(float) ok, (float) secar, (uint8_t) temp, (uint8_t) horas, c[6] == "1"};
+      r.corto = c[7];
+      r.completo = c[8];
+      return true;
+    }
+  return false;
+}
+
+static std::string linea_ref(const Ref &r) {
+  return std::to_string(r.id) + ";" + FAM_NOMBRE[r.fam] + ";" + std::to_string((int) r.mat.verde_max) + ";" +
+         std::to_string((int) r.mat.azul_max) + ";" + std::to_string(r.mat.secado_c) + ";" +
+         std::to_string(r.mat.secado_h) + (r.mat.confirmado ? ";1;" : ";0;") + r.corto + ";" + r.completo + "\n";
+}
+
+// Todas las líneas o ninguna: con una sola mala no se cambia el catálogo.
+static bool leer_refs(const std::string &texto, std::vector<Ref> &v) {
+  size_t ini = 0;
+  while (ini < texto.size()) {
+    size_t fin = texto.find('\n', ini);
+    if (fin == std::string::npos)
+      return false;
+    Ref r;
+    if (!leer_ref(texto.substr(ini, fin - ini), r) || buscar_en(v, r.id) != nullptr)
+      return false;
+    v.push_back(std::move(r));
+    ini = fin + 1;
+  }
+  return !v.empty();
+}
+
+static void catalogo_de_fabrica() {
+  catalogo.clear();
+  for (int i = 0; i < N_CATALOGO; i++)
+    catalogo.push_back({CATALOGO[i].id, CATALOGO[i].fam, MATERIALES[CATALOGO[i].mat], CATALOGO[i].corto, CATALOGO[i].completo});
+}
+
+static bool cargar_catalogo() {
+  auto g = std::make_unique<CatFlash>();   // 12 kB: nunca en la pila
+  if (!pref_cat.load(g.get()) || g->marca != MARCA_CAT || g->largo > MAX_CATALOGO ||
+      crc32(g->texto, g->largo) != g->crc_texto)
+    return false;
+  std::vector<Ref> v;
+  if (!leer_refs(std::string(g->texto, g->largo), v))
+    return false;
+  catalogo = std::move(v);
+  crc_catalogo = g->crc_pagina;
+  return true;
+}
+
+static void guardar_catalogo() {
+  std::string t;
+  for (auto &r : catalogo)
+    t += linea_ref(r);
+  if (t.size() > MAX_CATALOGO) {
+    ESP_LOGW("cajas", "Catálogo de %u B: no cabe en flash, se volverá a pedir al reiniciar", (unsigned) t.size());
+    return;
+  }
+  auto g = std::make_unique<CatFlash>();
+  g->marca = MARCA_CAT;
+  g->crc_pagina = crc_catalogo;
+  g->crc_texto = crc32(t.data(), t.size());
+  g->largo = t.size();
+  memcpy(g->texto, t.data(), t.size());
+  if (!pref_cat.save(g.get()) || !esphome::global_preferences->sync())
+    ESP_LOGW("cajas", "No se ha podido guardar el catálogo en flash");
+}
+
+static void guardar_asignaciones() {
+  asig.marca = MARCA_ASIG;
+  if (!pref_asig.save(&asig) || !esphome::global_preferences->sync())
+    ESP_LOGW("cajas", "No se han podido guardar las asignaciones en flash");
+}
+
+static std::string opcion_guardada(int n) {
+  const AsigGuardada &g = asig.c[n];
+  if (g.tipo == A_OTRO && g.fam < N_FAM)
+    return std::string(OPC_OTRO) + FAM_NOMBRE[g.fam];
+  if (g.tipo == A_REF) {
+    const Ref *r = buscar_ref(g.id);
+    return r != nullptr ? opcion_de(*r) : std::to_string(g.id) + " · (desconocida)";
+  }
+  return OPC_VACIA;
+}
+
+// Rehace la lista de los 20 select (web) y vuelve a poner en cada uno lo que tiene su caja.
+static void rehacer_opciones() {
+  std::vector<std::string> v{OPC_VACIA};
+  for (auto &r : catalogo)
+    v.push_back(opcion_de(r));
+  for (auto &g : asig.c)
+    if (g.tipo == A_REF && buscar_ref(g.id) == nullptr) {
+      std::string o = std::to_string(g.id) + " · (desconocida)";
+      if (std::find(v.begin(), v.end(), o) == v.end())
+        v.push_back(o);
+    }
+  for (int i = 0; i < N_FAM; i++)
+    v.push_back(std::string(OPC_OTRO) + FAM_NOMBRE[i]);
+  opciones_ant = std::move(opciones);   // los textos viejos siguen vivos hasta el próximo cambio
+  opciones = std::move(v);
+  esphome::FixedVector<const char *> p;
+  p.init(opciones.size());
+  for (auto &o : opciones)
+    p.push_back(o.c_str());
+  sincronizando = true;
+  for (int n = 0; n < N; n++)
+    if (sel[n] != nullptr) {
+      sel[n]->traits.set_options(p);
+      sel[n]->publish_state(opcion_guardada(n));
+    }
+  sincronizando = false;
+}
+
+// Interpreta el texto de una opción: "Sin bobina" | "<id> · <completo>" | "Otro · <familia>".
+static AsigGuardada leer_opcion(const std::string &op) {
   if (op.rfind(OPC_OTRO, 0) == 0) {
     std::string f = op.substr(strlen(OPC_OTRO));
     for (int i = 0; i < N_FAM; i++)
-      if (f == FAM_NOMBRE[i]) {
-        a.tipo = A_OTRO;
-        a.fam = (Familia) i;
-        return a;
-      }
-    a.tipo = A_DESCONOCIDA;
-    return a;
+      if (f == FAM_NOMBRE[i])
+        return {0, A_OTRO, (uint8_t) i};
   }
-  a.id = atoi(op.c_str());
-  a.ref = buscar_ref(a.id);
-  if (a.ref != nullptr) {
-    a.tipo = A_REF;
-    a.fam = a.ref->fam;
-  } else {
-    a.tipo = A_DESCONOCIDA;
+  int id = atoi(op.c_str());
+  if (id > 0 && id <= 65535)
+    return {(uint16_t) id, A_REF, 0};
+  return {0, A_VACIA, 0};
+}
+
+static Asignacion asignacion(int n) {
+  Asignacion a;
+  const AsigGuardada &g = asig.c[n];
+  if (g.tipo == A_OTRO && g.fam < N_FAM) {
+    a.tipo = A_OTRO;
+    a.fam = (Familia) g.fam;
+  } else if (g.tipo == A_REF) {
+    a.id = g.id;
+    a.ref = buscar_ref(g.id);
+    a.tipo = a.ref != nullptr ? A_REF : A_DESCONOCIDA;
+    if (a.ref != nullptr)
+      a.fam = a.ref->fam;
   }
   return a;
 }
 
 static const Material *material(const Asignacion &a) {
   if (a.tipo == A_REF)
-    return &MATERIALES[a.ref->mat];
+    return &a.ref->mat;
   if (a.tipo == A_OTRO)
     return &MATERIALES[MAT_GENERICO[a.fam]];
   return nullptr;
@@ -565,8 +752,8 @@ static void render_familia() {
 
 static std::vector<int> refs_de_familia(int fam) {
   std::vector<int> v;
-  for (int i = 0; i < N_CATALOGO; i++)
-    if (CATALOGO[i].fam == fam)
+  for (int i = 0; i < (int) catalogo.size(); i++)
+    if (catalogo[i].fam == fam)
       v.push_back(i);
   return v;
 }
@@ -584,7 +771,7 @@ static void render_referencia() {
   for (int k = 0; k < REFS_POR_PAGINA; k++) {
     size_t idx = (size_t) (pag_ref * REFS_POR_PAGINA + k);
     if (idx < refs.size()) {
-      set_txt(fmt("bRef%d", k), para_nextion(CATALOGO[refs[idx]].corto));
+      set_txt(fmt("bRef%d", k), para_nextion(catalogo[refs[idx]].corto));
       cmd(fmt("vis bRef%d,1", k));
     } else {
       cmd(fmt("vis bRef%d,0", k));
@@ -645,6 +832,21 @@ static void init(esphome::nextion::Nextion *d, std::array<esphome::select::Selec
   mac = m;
   ultimo_toque = esphome::millis();
   olvidar_cache();
+  // v3: catálogo y asignaciones
+  pref_asig = esphome::global_preferences->make_preference<AsigFlash>(CLAVE_ASIG);
+  pref_cat = esphome::global_preferences->make_preference<CatFlash>(CLAVE_CAT);
+  if (!cargar_catalogo())
+    catalogo_de_fabrica();
+  if (!pref_asig.load(&asig) || asig.marca != MARCA_ASIG) {
+    // Primer arranque con la v3: los select aún llevan la lista compilada, la misma que en la v2.2.
+    asig = AsigFlash{};
+    for (int k = 0; k < N; k++)
+      asig.c[k] = leer_opcion(opcion(k));
+    guardar_asignaciones();
+    ESP_LOGI("cajas", "Asignaciones de la v2 convertidas a id");
+  }
+  rehacer_opciones();
+  iniciado = true;
 }
 
 static void marcar_lectura(int n) {
@@ -659,18 +861,29 @@ static void set_volt(int n, float x) { caja[n].volt = x; marcar_lectura(n); }
 static void set_rssi(int n, float x) { caja[n].rssi = x; marcar_lectura(n); }
 
 static void asignacion_cambiada(int n) {
+  if (!iniciado || sincronizando)
+    return;
+  AsigGuardada g = leer_opcion(opcion(n)), &antes = asig.c[n];
+  if (g.id != antes.id || g.tipo != antes.tipo || g.fam != antes.fam) {
+    antes = g;
+    guardar_asignaciones();
+  }
   caja[n].estado = E_NINGUNO;  // recalcular sin histéresis con los nuevos umbrales
   caja[n].sucia = true;
   pedir_pesos = true;          // comprobación cruzada con lo último de Spoolman
 }
 
-// Respuesta de GET /api/cajas?f=txt: "v1" y una línea "c;b;cat;g;a" por caja.
+// Respuesta de GET /api/cajas?f=txt: "v1;crc del catálogo" (página v6.6; antes solo "v1") y una línea
+// "c;b;cat;g;a" por caja.
 static void recibir_pesos(int status, const std::string &body) {
   if (status != 200 || body.rfind("v1", 0) != 0) {
     fallos_pesos++;
     ESP_LOGW("cajas", "Página de bobina: respuesta %d no válida (fallos seguidos: %u)", status, (unsigned) fallos_pesos);
     return;
   }
+  unsigned long crc = 0;
+  if (sscanf(body.c_str(), "v1;%8lx", &crc) == 1 && (uint32_t) crc != crc_catalogo)
+    pedir_catalogo = true;
   size_t ini = 0;
   int leidas = 0;
   while (ini < body.size()) {
@@ -707,6 +920,46 @@ static void recibir_pesos(int status, const std::string &body) {
 static void error_pesos() {
   fallos_pesos++;
   ESP_LOGW("cajas", "Página de bobina sin respuesta (fallos seguidos: %u)", (unsigned) fallos_pesos);
+}
+
+// El YAML lo mira cada segundo. No se cambia el catálogo mientras se elige una referencia en la pantalla.
+static bool quiere_catalogo() {
+  if (!pedir_catalogo || (pagina == P_REFERENCIA && !dormida))
+    return false;
+  pedir_catalogo = false;
+  return true;
+}
+
+// Respuesta de GET /api/catalogo: "v1;crc;n" y n líneas (ver leer_ref). Si algo no cuadra se queda el que había;
+// se vuelve a pedir con la siguiente consulta de gramos.
+static void recibir_catalogo(int status, const std::string &body) {
+  unsigned long crc = 0;
+  unsigned n = 0;
+  size_t fin = body.find('\n');
+  if (status != 200 || fin == std::string::npos || sscanf(body.c_str(), "v1;%8lx;%u", &crc, &n) != 2) {
+    ESP_LOGW("cajas", "Catálogo: respuesta %d no válida", status);
+    return;
+  }
+  std::string texto = body.substr(fin + 1);
+  std::vector<Ref> v;
+  if (crc32(texto.data(), texto.size()) != (uint32_t) crc || !leer_refs(texto, v) || v.size() != n) {
+    ESP_LOGW("cajas", "Catálogo descartado: incompleto o con errores (%u B)", (unsigned) body.size());
+    return;
+  }
+  // Una referencia borrada en Spoolman pero puesta en una caja conserva su nombre y sus umbrales.
+  for (auto &g : asig.c)
+    if (g.tipo == A_REF && buscar_en(v, g.id) == nullptr) {
+      const Ref *r = buscar_ref(g.id);
+      if (r != nullptr)
+        v.push_back(*r);
+    }
+  catalogo = std::move(v);
+  crc_catalogo = crc;
+  guardar_catalogo();
+  rehacer_opciones();
+  for (auto &c : caja)
+    c.sucia = true;
+  ESP_LOGI("cajas", "Catálogo actualizado: %u referencias", n);
 }
 
 static void marcar_todas() {
@@ -925,7 +1178,7 @@ static bool on_touch(uint8_t p, uint8_t comp, bool pulsado) {
         std::vector<int> refs = refs_de_familia(fam_sel);
         size_t idx = (size_t) (pag_ref * REFS_POR_PAGINA + (comp - ID_BREF0));
         if (idx < refs.size()) {
-          asignar(caja_sel, opcion_de(CATALOGO[refs[idx]]));
+          asignar(caja_sel, opcion_de(catalogo[refs[idx]]));
           cmd("page main");
         }
       } else if (comp == ID_BANT) {

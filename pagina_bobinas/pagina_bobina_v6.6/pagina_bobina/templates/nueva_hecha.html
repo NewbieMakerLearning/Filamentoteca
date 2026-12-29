@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_bobina.html" import fila with context %}
+{% block titulo %}Bobina #{{ b.id }} dada de alta{% endblock %}
+{% block contenido %}
+<h1>Bobina #{{ b.id }}</h1>
+<ul class="lista"><li>{{ fila(b) }}</li></ul>
+<p>Está en <strong>{{ b.ubicacion }}</strong>. Apunta el <strong>#{{ b.id }}</strong> en la bobina si tienes otra igual.</p>
+{% if ref %}
+<h2>Referencia nueva</h2>
+<p>En Flash Studio, el nombre del perfil tiene que empezar por <strong>{{ b.nombre }}</strong>.</p>
+<h2>Pantalla de las cajas</h2>
+{% if p.sale %}
+<p>Sale en el botón <strong>{{ p.familia }}</strong> en 5 minutos como máximo, sin tocar el firmware. Allí eliges su caja.</p>
+<dl>
+  <dt>Nombre corto</dt><dd>{{ p.corto|replace('|', ' / ') }}</dd>
+  <dt>Humedad</dt><dd>OK por debajo de {{ p.hr_ok }} %, SECAR por encima de {{ p.hr_secar }} %</dd>
+  <dt>Secado</dt><dd>{{ p.secado_c }} °C{% if p.secado_h %}, {{ p.secado_h }} h{% endif %}{% if not p.confirmado %} (sin confirmar){% endif %}</dd>
+</dl>
+<p class="nota">Son los valores habituales de {{ p.familia }}: compáralos con los del fabricante.</p>
+<a class="boton" href="{{ url_for('pantalla_ref', id_filamento=b.ref) }}">Cambiar</a>
+{% else %}
+<p class="error">No sale en la pantalla: faltan sus límites de humedad y su secado, porque no hay valores para {{ b.material or 'este material' }}.</p>
+<a class="boton" href="{{ url_for('pantalla_ref', id_filamento=b.ref) }}">Rellenarlos</a>
+{% endif %}
+{% endif %}
+<a class="boton" href="{{ url_for('ficha', id_bobina=b.id) }}">Ver la bobina</a>
+<a class="boton" href="{{ url_for('nueva') }}">Dar de alta otra</a>
+{% endblock %}

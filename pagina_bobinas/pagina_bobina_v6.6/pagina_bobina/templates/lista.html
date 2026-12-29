@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_bobina.html" import fila with context %}
 {% block contenido %}
-<div class="titulo"><h1>Bobinas</h1><a class="boton" href="{{ url_for('nueva') }}">Nueva bobina</a></div>
+<div class="titulo"><h1>Bobinas</h1><span class="fila-botones"><a class="boton" href="{{ url_for('nueva') }}">Nueva bobina</a><a class="boton" href="{{ url_for('pantalla') }}">Pantalla de las cajas</a></span></div>
 <form method="get" class="buscador" role="search">
   <input type="search" name="q" value="{{ q }}" placeholder="Buscar: nombre, marca, material, caja, id…"
          aria-label="Buscar bobinas" id="buscar" autocomplete="off">

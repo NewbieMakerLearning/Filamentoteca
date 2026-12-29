@@ -61,6 +61,10 @@ class Spoolman:
     def fabricantes(self):
         return self._peticion("GET", "/vendor") or []
 
+    def modificar_filamento(self, id_filamento, cambios):
+        """PATCH de un filamento. "extra" sustituye el bloque entero."""
+        return self._peticion("PATCH", f"/filament/{id_filamento}", cambios)
+
     def _crear(self, ruta, cuerpo):
         r = self._peticion("POST", ruta, cuerpo)
         if not r or "id" not in r:

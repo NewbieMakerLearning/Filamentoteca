@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Pantalla de las cajas{% endblock %}
+{% block contenido %}
+<h1>Pantalla de las cajas</h1>
+<p>Lo que la Nextion sabe de cada referencia. Toca una para cambiar su nombre corto, la humedad o el secado. Los cambios llegan en 5 minutos como máximo.</p>
+{% if fuera %}<p class="error">No caben {{ fuera }} referencias en la memoria de la pantalla: borra de Spoolman las que ya no uses.</p>{% endif %}
+<ul class="lista">
+{% for f in filas %}
+  <li><a class="bobina sin-muestra" href="{{ url_for('pantalla_ref', id_filamento=f.id) }}">
+    <span>{{ f.nombre }}<span class="datos">{% if f.sale %}{{ f.familia }} · {{ f.corto|replace('|', ' / ') }}{% elif not f.idc %}No sale: no tiene ID catálogo en Spoolman{% else %}No sale: falta rellenarla ({{ f.material or 'sin material' }}){% endif %}</span></span>
+    <span class="g"><span class="datos">{% if f.sale %}SECAR &gt; {{ f.hr_secar }} %<br>{{ f.secado_c }} °C{% if f.secado_h %}, {{ f.secado_h }} h{% endif %}{% if not f.confirmado %} (?){% endif %}{% else %}<span class="chip poco">▲ FALTA</span>{% endif %}</span></span></a></li>
+{% endfor %}
+</ul>
+<p class="nota">(?) = secado sin confirmar con el fabricante.</p>
+<p><a href="{{ url_for('lista') }}">← Bobinas</a></p>
+{% endblock %}

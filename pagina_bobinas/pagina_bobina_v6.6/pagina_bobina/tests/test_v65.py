@@ -172,7 +172,7 @@ class PruebasV65(unittest.TestCase):
         self.assertEqual((b["filament_id"], b["spool_weight"], b["initial_weight"], b["extra"]["tara_provisional"]),
                          (29, 185.2, 1000.0, "true"))
         h = self.c.get(r.location).get_data(as_text=True)
-        self.assertIn("29;PLA;FF_PLA_BASIC;SUNLU PLA Silk|Gold;SUNLU PLA Silk Gold", h)
+        self.assertIn("SUNLU PLA Silk / Gold", h)
 
     def test_mismo_carrete_que_otro_grupo(self):
         d = {**NUEVA, "gama": "PLA Matte", "color": "Bone"}
@@ -181,7 +181,7 @@ class PruebasV65(unittest.TestCase):
         r, _ = self.post(**campos)
         self.assertEqual(self.s.spool[32]["initial_weight"], 417.1)
         self.assertEqual(self.s.spool[32]["extra"]["tara_provisional"], "false")
-        self.assertIn(";SUNLU_PLA_MATTE;", self.c.get(r.location).get_data(as_text=True))
+        self.assertIn("SUNLU PLA Matte / Bone", self.c.get(r.location).get_data(as_text=True))
 
     def test_fabricante_y_campos_que_faltan(self):
         self.s.field = {"spool": {}, "filament": {}}
@@ -281,14 +281,6 @@ class PruebasV65(unittest.TestCase):
         r, _ = self.post(ref="4", bruto="1181", ubicacion="Bolsa", confirmar="1")     # sin pasar por el resumen
         self.assertEqual(r.status_code, 400)
         self.assertEqual(self.s.escrituras, [])
-
-    def test_linea_nextion(self):
-        def f(**k):
-            return {"name": "X;Y", "material": "PLA", "extra": {"id_catalogo": "40", "grupo_tara": '"FF_HS_PLA"'}, **k}
-        self.assertEqual(al.linea_nextion(f()), {"linea": "40;PLA;FF_PLA_HS;X Y;X Y", "prestada": ""})
-        self.assertIsNone(al.linea_nextion(f(material="PA")))
-        self.assertIsNone(al.linea_nextion(f(extra={})))
-        self.assertEqual(al.nombre_corto("Smart Materials 3D PLA Matte Indian Orange"), "Smart|Materials 3D|PLA Matte")
 
 
 if __name__ == "__main__":

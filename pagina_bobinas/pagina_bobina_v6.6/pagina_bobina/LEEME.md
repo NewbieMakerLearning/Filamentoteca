@@ -1,4 +1,4 @@
-# **PÁGINA DE BOBINAS Y PUENTE (V6.5)**
+# **PÁGINA DE BOBINAS Y PUENTE (V6.6)**
 
 Cómo instalar y actualizar la página de bobinas y el puente en tu servidor.
 
@@ -37,6 +37,11 @@ Se usa desde el móvil o el PC. Los pesos y trabajos de estas capturas son de ej
 | ![Peso medido, tara y diferencia antes de guardar](../../img/bascula.png) | ![Horas y kilos de una boquilla por tipo de filamento](../../img/boquilla.png) |
 | Escribes el peso de la báscula, resta la tara y enseña la diferencia antes de guardar. | Horas y kilos de cada una, aviso para revisarla y botón para ponerla a cero al cambiarla. |
 
+| **Pantalla de las cajas** | **Cambiar una referencia** |
+|---|---|
+| ![Referencias con su nombre corto, humedad y secado](../../img/pantalla.png) | ![Botón, nombre corto en tres líneas y límites de humedad](../../img/pantalla_ref.png) |
+| Qué sabe la Nextion de cada filamento. Una referencia nueva aparece sola, sin tocar el firmware. | Nombre corto, límites de humedad y secado. Salen propuestos; solo se cambian si no te valen. |
+
 ## **1. PRIMERA INSTALACIÓN**
 
 Antes tienes que tener [Spoolman en marcha](../../../spoolman/docs/INSTRUCCIONES.md). Las bobinas se dan de alta en la propia página o, si tienes muchas, de una vez con los CSV de esas instrucciones. El servidor necesita Docker y Python 3.
@@ -44,7 +49,7 @@ Antes tienes que tener [Spoolman en marcha](../../../spoolman/docs/INSTRUCCIONES
 1. **Copia la carpeta al servidor.** En Windows (PowerShell), desde la raíz del proyecto:
 
    ```
-   scp -P PUERTO -r pagina_bobinas\pagina_bobina_v6.5\pagina_bobina USUARIO@TU_IP:~/pagina_bobina
+   scp -P PUERTO -r pagina_bobinas\pagina_bobina_v6.6\pagina_bobina USUARIO@TU_IP:~/pagina_bobina
    ```
 
 2. **Crea la configuración**, en el servidor:
@@ -64,9 +69,10 @@ Antes tienes que tener [Spoolman en marcha](../../../spoolman/docs/INSTRUCCIONES
 3. **Arráncala:** `docker compose up -d --build`
 
 4. **Comprueba:**
-   - `http://TU_IP:7913` muestra tus bobinas (ninguna si aún no las has dado de alta) y, al pie, «Página de bobina v6.5».
+   - `http://TU_IP:7913` muestra tus bobinas (ninguna si aún no las has dado de alta) y, al pie, «Página de bobina v6.6».
    - `docker compose logs puente --tail 20` dice «puente en marcha».
    - `http://TU_IP:7913/api/cajas` devuelve 20 cajas. Es lo que lee la pantalla.
+   - `http://TU_IP:7913/api/catalogo` devuelve una línea por referencia. Son las que salen en la pantalla.
 
 5. **Copia el token** para el vigilante: `cat data/token_api.txt` ([cómo ponerlo en marcha](../../../spoolman/docs/INSTRUCCIONES.md)).
 
@@ -104,7 +110,7 @@ Tras cambiarla: `docker compose restart`. `[coste]` se lee en cada envío y no l
 ## **4. QUÉ CONVIENE SABER**
 
 - **Tara de una bobina nueva:** si aún no has pesado un carrete vacío igual, se calcula con el peso nominal y queda como provisional, porque una bobina nueva no trae justo ese peso. Se corrige al pesar el carrete vacío en «Bobina acabada».
-- **Pantalla de las cajas:** una referencia nueva no sale en la Nextion hasta añadirla al [catálogo del firmware](../../../esphome/cajas/README.md). La página te da la línea.
+- **Pantalla de las cajas:** una referencia nueva sale en la Nextion en 5 minutos como máximo, con el [firmware v3](../../../esphome/cajas/README.md) o posterior. Un material que no sea PLA, PETG, ASA, ASA-CF o TPU no sale hasta rellenar sus datos en «Pantalla de las cajas», donde aparece con «FALTA». Caben unas 170 referencias.
 - **Descuento:** usa los gramos del laminador por extrusor y los contrasta con el contador de la impresora. Si no cuadran, no descuenta y deja el trabajo pendiente.
 - **Impresión cancelada:** con un solo extrusor descuenta la parte impresa. Si hubo relevo de bobina, queda pendiente para corregir con la báscula.
 - **Retales:** en «Extrusores» se marcan los que se relevan entre sí. Tienen que ser del mismo material y, en la impresora, del mismo tipo, color y calibración.
