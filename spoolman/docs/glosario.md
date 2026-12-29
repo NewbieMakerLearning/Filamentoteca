@@ -17,8 +17,8 @@ Todos los pesos en gramos (g). "Neto" = solo filamento; "bruto" = filamento + bo
 
 | **CSV / código** | **Spoolman (API)** | **Unidad** | **Significado** | **Quién lo escribe** |
 |---|---|---|---|---|
-| `id_catalogo` | extra `id_catalogo` | — | Número fijo de la referencia. El mismo que usa la pantalla de las cajas (ESP32). No se reutiliza nunca. | `alta_filamentos.py` |
-| `grupo_tara` | extra `grupo_tara` | — | Grupo de tara al que pertenece. | `alta_filamentos.py` |
+| `id_catalogo` | extra `id_catalogo` | — | Número fijo de la referencia. El mismo que usa la pantalla de las cajas (ESP32). No se reutiliza nunca. | La página al crear una referencia; `alta_filamentos.py` en la carga inicial |
+| `grupo_tara` | extra `grupo_tara` | — | Grupo de tara al que pertenece. | La página; `alta_filamentos.py` en la carga inicial |
 | `umbral_compra` | extra `umbral_compra` | g | Si el total de **todas** las bobinas de esta referencia baja de este valor, la caja muestra `COMPRAR`. | `alta_filamentos.py` pone 150 si falta; tú lo cambias en Spoolman (el script no lo pisa). |
 | `peso_nominal_g` | `weight` | g | Filamento que trae una bobina nueva (1000; 750 en Innovatefil ASA-CF y Smartfil TPU). | `alta_filamentos.py` |
 | `densidad` | `density` | g/cm³ | Para pasar metros a gramos. | `alta_filamentos.py` |
@@ -42,14 +42,14 @@ Aviso si una tara sale fuera de 100–350 g: suele ser un error de tecleo o de m
 
 | **CSV / código** | **Spoolman (API)** | **Unidad** | **Significado** | **Quién lo escribe** |
 |---|---|---|---|---|
-| `n` | extra `n_pesaje` | — | Número de fila en `pesaje.csv`. Permite repetir el alta sin duplicar. | `alta_bobinas.py` |
+| `n` | extra `n_pesaje` | — | Número de fila en `pesaje.csv`. Permite repetir el alta sin duplicar. Las bobinas dadas de alta en la página no lo tienen. | `alta_bobinas.py` |
 | `peso_bruto_g` | — | g | Lo que marca la báscula: filamento + bobina, sin bolsa ni desecante. | Tú |
 | `ubicacion` | `location` | — | Dónde se guarda: `Caja F1`–`F20` o `Bolsa`. La de `pesaje.csv` solo vale para el alta; después manda la de Spoolman. En una caja solo cabe una bobina. Secador e impresora no son ubicaciones. | Tú (CSV, solo en el alta) y la página de bobina |
-| `peso_bobina` | `spool_weight` | g | Tara aplicada. | `alta_bobinas.py`; la página al corregir una tara |
-| `peso_inicial` | `initial_weight` | g | Neto **en el momento de pesar** (bruto − tara), no el nominal. | `alta_bobinas.py`; la página al corregir con báscula |
+| `peso_bobina` | `spool_weight` | g | Tara aplicada. | La página, en el alta y al corregirla; `alta_bobinas.py` en la carga inicial |
+| `peso_inicial` | `initial_weight` | g | Neto **en el momento de pesar** (bruto − tara), no el nominal. | La página, en el alta y al corregir con báscula; `alta_bobinas.py` en la carga inicial |
 | `peso_usado` | `used_weight` | g | Consumido desde el alta. | El puente, tras cada impresión |
 | `peso_restante` | `remaining_weight` | g | Lo que queda: `peso_inicial` − `peso_usado`. Lo calcula Spoolman. | Spoolman |
-| — | extra `tara_provisional` | sí/no | La tara es estimada: el restante puede estar desviado hasta que se corrija. | `alta_bobinas.py` |
+| — | extra `tara_provisional` | sí/no | La tara es estimada: el restante puede estar desviado hasta que se corrija. La página la marca también cuando la calcula con una bobina sin empezar. | La página; `alta_bobinas.py` en la carga inicial |
 
 ## **PANTALLA DE LAS CAJAS**
 

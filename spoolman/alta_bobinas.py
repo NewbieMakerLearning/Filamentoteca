@@ -1,14 +1,19 @@
 """Paso B: da de alta las bobinas en Spoolman a partir de taras.csv y pesaje.csv.
 
+v3 (28-12-2026): solo para la carga inicial. Las bobinas que ya están en Spoolman no se tocan:
+enseña en qué difieren y solo las cambia con --actualizar. Las bobinas nuevas se dan de alta en la
+página de bobinas (v6.5), que no usa los CSV.
 v2 (23-12-2026): la ubicación de pesaje.csv solo se usa al crear la bobina; después manda
 la de Spoolman y este script no la cambia. Cajas F1–F20.
 
 Uso:
     python alta_bobinas.py            -> modo prueba: calcula, valida y muestra lo que haría
     python alta_bobinas.py --aplicar  -> escribe en Spoolman y genera etiquetas_nfc.csv
+    python alta_bobinas.py --actualizar            -> prueba, incluidos los cambios en bobinas que ya existen
+    python alta_bobinas.py --aplicar --actualizar  -> además pone en las que ya existen la tara y la referencia de los CSV
 
 Se puede ejecutar varias veces: identifica cada bobina por el campo extra
-"n_pesaje" (la columna n de pesaje.csv) y la actualiza en lugar de duplicarla.
+"n_pesaje" (la columna n de pesaje.csv) y no la duplica.
 Las filas sin id_catalogo se ignoran; las que no tienen peso (o ubicación, si la
 bobina aún no está en Spoolman) quedan pendientes y se avisan, sin bloquear el resto.
 Solo usa la biblioteca estándar de Python. Significado de cada campo: glosario.md.
@@ -52,6 +57,7 @@ API = {
 }
 
 APLICAR = "--aplicar" in sys.argv
+ACTUALIZAR = "--actualizar" in sys.argv
 
 
 # ---------------------------------------------------------------- API
@@ -221,9 +227,9 @@ def asegurar_campos():
 
 
 def sincronizar(bobinas, actuales):
-    """Crea o actualiza cada bobina. Devuelve [(bobina, id_spoolman)]."""
+    """Crea cada bobina; las que ya existen solo cambian con --actualizar. Devuelve [(bobina, id_spoolman)]."""
     resultado = []
-    creadas = actualizadas = sin_cambios = 0
+    creadas = actualizadas = sin_cambios = distintas = 0
     for b in bobinas:
         extra = {"n_pesaje": json.dumps(b["n"]),
                  "tara_provisional": json.dumps(b["provisional"])}
@@ -255,7 +261,10 @@ def sincronizar(bobinas, actuales):
         cuerpo = a_api(cambios)
         if extra_valor(previa, "tara_provisional") != b["provisional"]:
             cuerpo["extra"] = {**(previa.get("extra") or {}), **extra}
-        if cuerpo:
+        if cuerpo and not ACTUALIZAR:
+            print(f"  [NO SE TOCA] {b['etiqueta']}: en Spoolman (#{previa['id']}) es distinto: {', '.join(cambios) or 'tara provisional'}")
+            distintas += 1
+        elif cuerpo:
             escribir("PATCH", f"/spool/{previa['id']}", cuerpo,
                      f"actualizar {b['etiqueta']}: {', '.join(cambios) or 'tara provisional'}")
             actualizadas += 1
@@ -263,7 +272,10 @@ def sincronizar(bobinas, actuales):
             sin_cambios += 1
         resultado.append((b, previa["id"]))
 
-    print(f"\nResumen: {creadas} a crear, {actualizadas} a actualizar, {sin_cambios} sin cambios.")
+    print(f"\nResumen: {creadas} a crear, {actualizadas} a actualizar, {sin_cambios} sin cambios, "
+          f"{distintas} distintas que no se tocan.")
+    if distintas:
+        print("Manda Spoolman. Para poner en ellas los datos de los CSV: --actualizar.")
     return resultado
 
 

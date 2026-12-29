@@ -42,6 +42,14 @@ CREATE TABLE IF NOT EXISTS ajustes (
     clave  TEXT PRIMARY KEY,
     valor  TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS altas (
+    clave         TEXT PRIMARY KEY,
+    fecha         TEXT NOT NULL,
+    desde_id      INTEGER NOT NULL,
+    id_catalogo   INTEGER,
+    filamento_id  INTEGER,
+    bobina_id     INTEGER
+);
 CREATE INDEX IF NOT EXISTS trabajos_estado ON trabajos (estado, id);
 """
 
@@ -142,6 +150,25 @@ class BaseDatos:
                 c.execute("DELETE FROM ajustes WHERE clave = ?", (clave,))
             else:
                 c.execute("INSERT OR REPLACE INTO ajustes VALUES (?, ?)", (clave, json.dumps(valor, ensure_ascii=False)))
+
+    # ---------------------------------------------------------------- altas
+    def alta(self, clave):
+        """v6.5: intento de alta. bobina_id vacío = se empezó y no se sabe si Spoolman la guardó."""
+        with self._con() as c:
+            r = c.execute("SELECT * FROM altas WHERE clave = ?", (clave,)).fetchone()
+            return dict(r) if r else None
+
+    def empezar_alta(self, clave, desde_id):
+        """desde_id: la bobina más alta que había en Spoolman antes de intentarlo."""
+        with self._con() as c:
+            c.execute("INSERT INTO altas (clave, fecha, desde_id) VALUES (?, ?, ?)",
+                      (clave, datetime.now().isoformat(timespec="seconds"), desde_id))
+
+    def completar_alta(self, clave, id_catalogo=None, filamento_id=None, bobina_id=None):
+        """Anota lo que se va consiguiendo; lo que no se indica no cambia."""
+        with self._con() as c:
+            c.execute("UPDATE altas SET id_catalogo = COALESCE(?, id_catalogo), filamento_id = COALESCE(?, filamento_id), "
+                      "bobina_id = COALESCE(?, bobina_id) WHERE clave = ?", (id_catalogo, filamento_id, bobina_id, clave))
 
     # ------------------------------------------------------------- trabajos
     @staticmethod

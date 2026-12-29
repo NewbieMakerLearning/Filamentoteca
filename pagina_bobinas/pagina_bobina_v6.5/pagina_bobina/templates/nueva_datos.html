@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}Nueva bobina{% endblock %}
+{% block contenido %}
+<h1>{{ 'Nueva bobina' if d.fil else 'Referencia nueva' }}</h1>
+{% if d.fil %}<p class="sub">{{ d.fil.name }} · {{ d.fil.material or '' }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{{ url_for('nueva_guardar') }}" class="campos">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if d.fil %}<input type="hidden" name="ref" value="{{ d.fil.id }}">
+  {% else %}
+  <h2>El filamento</h2>
+  <label>Marca <input name="marca" value="{{ v.marca }}" list="marcas" required autocomplete="off" maxlength="64"></label>
+  <label>Gama <input name="gama" value="{{ v.gama }}" required autocomplete="off" maxlength="64" placeholder="PLA Matte"></label>
+  <label>Color <input name="color" value="{{ v.color }}" required autocomplete="off" maxlength="64" placeholder="Bone White"></label>
+  <label>Material <input name="material" value="{{ v.material }}" list="materiales" required autocomplete="off" maxlength="64" placeholder="PLA"></label>
+  <div class="doble">
+    <label>Peso nominal (g) <input name="nominal" value="{{ v.nominal or '1000' }}" inputmode="decimal" required autocomplete="off"></label>
+    <label>Densidad (g/cm³) <input name="densidad" value="{{ v.densidad }}" inputmode="decimal" autocomplete="off" placeholder="Automática"></label>
+  </div>
+  <label>Código de color <input name="hex" value="{{ v.hex }}" autocomplete="off" maxlength="7" placeholder="Opcional: 1F3A5C">
+    <small>Solo para pintar el círculo de la lista.</small></label>
+  <label>Nombre en Spoolman <input name="nombre" value="{{ v.nombre }}" autocomplete="off" maxlength="128" placeholder="Vacío: marca + gama + color">
+    <small>El perfil de Flash Studio tiene que empezar por este nombre.</small></label>
+  <datalist id="marcas">{% for m in d.marcas %}<option value="{{ m }}">{% endfor %}</datalist>
+  <datalist id="materiales">{% for m in d.materiales %}<option value="{{ m }}">{% endfor %}</datalist>
+  <label>Carrete
+    <select name="grupo">
+      <option value="">Carrete nuevo, distinto de los que tengo</option>
+      {% for x in d.grupos %}<option value="{{ x.clave }}"{% if v.grupo == x.clave %} selected{% endif %}>Como {{ x.ejemplo }} ({% if x.tara %}{{ g(x.tara.g) }}{{ '' if x.tara.medida else ', provisional' }}{% else %}sin tara{% endif %})</option>{% endfor %}
+    </select>
+    <small>Elige uno solo si el carrete vacío es el mismo: misma marca y mismo modelo.</small></label>
+  <h2>La bobina</h2>
+  {% endif %}
+  <label>Peso en báscula (g) <input name="bruto" value="{{ v.bruto }}" inputmode="decimal" required autocomplete="off"{% if d.fil %} autofocus{% endif %}>
+    <small>Sin caja, bolsa ni desecante.</small></label>
+  {% if not (d.tara and d.tara.medida) %}
+  <label class="casilla"><input type="checkbox" name="sin_abrir" value="1"{% if v.sin_abrir == '1' %} checked{% endif %}> Está sin empezar</label>
+  <p class="nota">{% if d.fil %}{% if d.tara %}La tara de este carrete es provisional ({{ g(d.tara.g) }}).{% else %}No hay tara de este carrete.{% endif %} Si la bobina está sin empezar, se calcula con ella.
+    {%- else %}Hace falta si el carrete es nuevo o no tiene tara medida: se calcula con esta bobina.{% endif %}</p>
+  {% else %}<p class="nota">Tara de este carrete: {{ g(d.tara.g) }}.</p>{% endif %}
+  <label>Guardar en
+    <select name="ubicacion">
+      {% for u in d.libres[-1:] + d.libres[:-1] %}<option{% if u == (v.ubicacion or 'Bolsa') %} selected{% endif %}>{{ u }}</option>{% endfor %}
+    </select>
+    <small>Solo salen las cajas libres.</small></label>
+  <button class="boton principal" type="submit">Revisar</button>
+  <a class="boton" href="{{ url_for('nueva') }}">Cancelar</a>
+</form>
+{% endblock %}

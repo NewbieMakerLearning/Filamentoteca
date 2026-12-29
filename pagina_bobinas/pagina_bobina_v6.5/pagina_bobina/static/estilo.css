@@ -66,6 +66,14 @@ select, .numero, .buscador input, input[name=pin] { font:inherit; font-size:1.1r
 .buscador input { width:100%; }
 .numero { width:9rem; }
 input[name=pin] { font-size:2rem; width:8rem; letter-spacing:.4rem; text-align:center; padding:.4rem; }
+.titulo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.3rem 1rem; }
+.campos > label, .campos > .doble > label { display:block; margin:.9rem 0; }
+.campos input:not([type=checkbox]), .campos select { display:block; width:100%; font:inherit; font-size:1.1rem; padding:.7rem; margin-top:.2rem;
+          border:2px solid var(--control); border-radius:4px; background:var(--panel); color:var(--texto); }
+.campos .doble { display:grid; grid-template-columns:1fr 1fr; gap:0 1rem; align-items:end; }
+.campos .doble > label { margin:.4rem 0; }
+.campos small { display:block; color:var(--suave); font-size:.88rem; }
+.linea { display:block; padding:.7rem; border:1px solid var(--borde); border-radius:4px; background:var(--panel); user-select:all; }
 .casilla { display:block; margin:.8rem 0; font-weight:600; }
 .casilla input { transform:scale(1.4); margin-right:.5rem; accent-color:var(--laton); }
 

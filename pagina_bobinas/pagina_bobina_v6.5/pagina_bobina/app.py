@@ -12,6 +12,7 @@ from pathlib import Path
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
+import altas as al
 import boquillas as bq
 import trabajos as tr
 from configuracion import cargar_config, leer_coste
@@ -20,7 +21,7 @@ from impresora import Impresora
 from seguridad import Limitador, comprobar_pin
 from spoolman import ErrorSpoolman, Spoolman, extra
 
-VERSION = "v6.4"
+VERSION = "v6.5"
 N_CAJAS = 20                       # cajas F1–F20 (v5.2; antes F1–F10)
 UBICACIONES = [f"Caja F{i}" for i in range(1, N_CAJAS + 1)] + ["Bolsa"]
 AVISO_CAJA = {"": 0, "COMPRAR": 1, "RECAMBIO": 2, "VARIAS": 3}   # códigos de /api/cajas
@@ -301,6 +302,155 @@ def crear_app(cfg=None, cliente=None, impresora=None):
         deshacible = ultima["id"] if ultima and not ultima["deshecha"] and ultima["tipo"] in DESHACIBLES else None
         return render_template("ficha.html", b=resumen(b), acciones=db.acciones(id_bobina), deshacible=deshacible,
                                enlace_spoolman=f"{cfg['spoolman_web'].rstrip('/')}/spool/show/{id_bobina}")
+
+    # ------------------------------------------------- v6.5: alta de bobinas
+    def cajas_libres():
+        ocupadas = {al.simple(b.get("location")) for b in sp.bobinas()}
+        return [u for u in UBICACIONES if u == "Bolsa" or al.simple(u) not in ocupadas]
+
+    def datos_alta(id_filamento):
+        """Lo que hace falta para el formulario. id_filamento None = referencia nueva."""
+        filamentos = sp.filamentos()
+        todas = sp.todas()
+        por_grupo, por_filamento = al.taras(todas, db.cierres())
+        d = {"filamentos": filamentos, "todas": todas, "por_grupo": por_grupo, "libres": cajas_libres(),
+             "fil": None, "tara": None}
+        if id_filamento is not None:
+            d["fil"] = next((f for f in filamentos if f["id"] == id_filamento), None)
+            if d["fil"] is None:
+                abort(404)
+            grupo = extra(d["fil"], "grupo_tara")
+            d["tara"] = por_grupo.get(grupo) if grupo else por_filamento.get(id_filamento)
+        else:
+            d["fabricantes"] = sp.fabricantes()
+            d["grupos"] = al.grupos(filamentos, por_grupo)
+            d["marcas"] = sorted({v["name"] for v in d["fabricantes"]}, key=al.simple)
+            d["materiales"] = sorted({f["material"] for f in filamentos if f.get("material")} | set(al.DENSIDADES))
+        return d
+
+    @app.get("/nueva")
+    @requiere_pin
+    def nueva():
+        """Elegir la referencia de la bobina nueva: todas las de Spoolman, también las que ya no tienen bobinas."""
+        q = (request.args.get("q") or "").strip()
+        activas = {}
+        for b in sp.bobinas():
+            fid = (b.get("filament") or {}).get("id")
+            activas[fid] = activas.get(fid, 0) + 1
+        filas = []
+        for f in sorted(sp.filamentos(), key=lambda f: al.simple(f.get("name"))):
+            r = resumen({"id": 0, "filament": f})
+            texto = normalizar(f"{r['nombre']} {r['marca']} {r['material']}")
+            if all(p in texto for p in normalizar(q).split()):
+                filas.append({**r, "activas": activas.get(f["id"], 0)})
+        return render_template("nueva.html", filas=filas, q=q)
+
+    @app.get("/nueva/<int:id_filamento>")
+    @requiere_pin
+    def nueva_bobina(id_filamento):
+        return render_template("nueva_datos.html", d=datos_alta(id_filamento), v={})
+
+    @app.get("/nueva/referencia")
+    @requiere_pin
+    def nueva_referencia():
+        return render_template("nueva_datos.html", d=datos_alta(None), v={})
+
+    @app.post("/nueva/guardar")
+    def nueva_guardar():
+        """Sin «confirmar» enseña el resumen; con él, da de alta. Las dos veces se comprueba todo de nuevo."""
+        if not autorizado():
+            return redirect(url_for("pin", siguiente=url_for("nueva")))
+        if request.form.get("csrf") != session.get("csrf"):
+            abort(400)
+        v = {k: x for k, x in request.form.items() if k not in ("csrf", "confirmar", "visto", "volver")}
+        try:
+            id_filamento = int(v["ref"]) if v.get("ref") else None
+        except ValueError:
+            abort(400)
+        if request.form.get("volver") == "1":        # empieza de nuevo: el resumen dará otra clave
+            v.pop("alta", None)
+            return render_template("nueva_datos.html", d=datos_alta(id_filamento), v=v)
+        with al.CERROJO:            # la segunda pulsación espera aquí y encuentra la bobina ya creada
+            return guardar_alta(v, id_filamento)
+
+    def guardar_alta(v, id_filamento):
+        clave = v.get("alta") or ""
+        if clave and not re.fullmatch(r"[0-9a-f]{32}", clave):
+            abort(400)
+        alta = db.alta(clave) if clave else None
+        if alta and alta["bobina_id"]:
+            flash(f"Esta bobina ya estaba dada de alta como #{alta['bobina_id']}: no se ha repetido.")
+            return redirect(url_for("nueva_hecha", id_bobina=alta["bobina_id"]))
+
+        d = datos_alta(id_filamento)
+        ref, fil = None, d["fil"]
+        try:
+            if fil is None:
+                # tras un corte, la referencia puede estar ya creada: no cuenta como repetida
+                creada = alta and next((f for f in d["filamentos"] if alta["id_catalogo"]
+                                        and extra(f, "id_catalogo") == alta["id_catalogo"]), None)
+                otros = [f for f in d["filamentos"] if f is not creada]
+                ref = al.leer_referencia(v, otros, d["fabricantes"])
+                fil = creada
+                nominal, tara = ref["nominal"], d["por_grupo"].get(ref["grupo"])
+            else:
+                nominal, tara = float(fil.get("weight") or 0), d["tara"]
+            try:
+                bruto = leer_peso(v.get("bruto", ""))
+            except ValueError as x:
+                raise ValueError(f"{x} Escribe el peso en gramos, por ejemplo 1181,4.")
+            c = al.calcular(bruto, nominal, tara, v.get("sin_abrir") == "1")
+            ubicacion = v.get("ubicacion", "")
+            if ubicacion not in UBICACIONES:
+                raise ValueError("Elige dónde la guardas.")
+            hecha = al.ya_creada(d["todas"], alta, fil["id"], c, ubicacion) if alta and fil else None
+            if hecha is None and ubicacion not in d["libres"]:
+                raise ValueError(f"{ubicacion} ya está ocupada: elige otra.")
+        except ValueError as x:
+            return render_template("nueva_datos.html", d=d, v=v, error=str(x)), 400
+
+        visto = f"{c['tara']}|{c['neto']}|{c['provisional']}"
+        iguales = [b for b in d["todas"] if fil and not b.get("archived")
+                   and (b.get("filament") or {}).get("id") == fil["id"]]
+
+        def resumen_alta(error=None):
+            v["alta"] = clave or secrets.token_hex(16)
+            return render_template("nueva_resumen.html", v=v, ref=ref, c=c, visto=visto, ubicacion=ubicacion, error=error,
+                                   nombre=ref["nombre"] if ref else fil.get("name"), nominal=nominal,
+                                   iguales=[resumen(b) for b in iguales],
+                                   gemela=any(b.get("initial_weight") == c["neto"] and not b.get("used_weight") for b in iguales))
+
+        if request.form.get("confirmar") != "1":
+            return resumen_alta()
+        if not clave:
+            abort(400)
+        if request.form.get("visto") != visto:
+            return resumen_alta("Los datos de Spoolman han cambiado mientras tanto: revisa las cifras y confirma otra vez.")
+        try:
+            if alta is None:
+                db.empezar_alta(clave, max([b["id"] for b in d["todas"]] or [0]))
+            if fil is None:
+                idc = (alta or {}).get("id_catalogo") or al.reservar_id_catalogo(db, d["filamentos"])
+                db.completar_alta(clave, id_catalogo=idc)
+                fil = al.crear_referencia(sp, ref, idc, cfg["umbral_compra_g"])
+            db.completar_alta(clave, filamento_id=fil["id"])
+            b = hecha or al.crear_bobina(sp, fil["id"], c, ubicacion)
+        except ErrorSpoolman as x:
+            return resumen_alta(f"No se ha podido confirmar el alta. {x}. Pulsa otra vez «Dar de alta»: "
+                                "si ya se había guardado algo, no se repite."), 503
+        db.completar_alta(clave, bobina_id=b["id"])
+        detalle = (f"báscula {formato_g(c['bruto'])} − tara {formato_g(c['tara'])}{' provisional' if c['provisional'] else ''} "
+                   f"= {formato_g(c['neto'])} → {ubicacion}")
+        db.anotar(b["id"], "alta", detalle, "{}", json.dumps({**c, "location": ubicacion, "referencia_nueva": bool(ref)}))
+        flash(f"Hecho: bobina #{b['id']} dada de alta.")
+        return redirect(url_for("nueva_hecha", id_bobina=b["id"], **({"ref": 1} if ref else {})))
+
+    @app.get("/nueva/hecha/<int:id_bobina>")
+    def nueva_hecha(id_bobina):
+        b = obtener(id_bobina)
+        fil = b.get("filament") or {}
+        return render_template("nueva_hecha.html", b=resumen(b), ref=request.args.get("ref") == "1",
+                               nextion=al.linea_nextion(fil), id_catalogo=extra(fil, "id_catalogo"))
 
     @app.route("/extrusores")
     def extrusores():

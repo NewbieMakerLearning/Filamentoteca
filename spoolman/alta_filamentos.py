@@ -1,11 +1,16 @@
 """Paso A: da de alta fabricantes y filamentos en Spoolman a partir de filamentos.csv.
 
+v2 (28-12-2026): solo para la carga inicial. Los filamentos que ya están en Spoolman no se tocan: enseña en qué
+difieren y solo los cambia con --actualizar. Las referencias nuevas se dan de alta en la página de bobinas (v6.5).
+
 Uso:
     python alta_filamentos.py            -> modo prueba: solo consulta y muestra lo que haría
     python alta_filamentos.py --aplicar  -> escribe en Spoolman
+    python alta_filamentos.py --actualizar            -> prueba, incluidos los cambios en filamentos que ya existen
+    python alta_filamentos.py --aplicar --actualizar  -> además pone en los que ya existen los datos del CSV
 
 Se puede ejecutar varias veces: identifica cada filamento por el campo extra
-"id_catalogo" y lo actualiza en lugar de duplicarlo.
+"id_catalogo" y no lo duplica.
 "umbral_compra" se escribe con 150 g solo si el filamento no lo tiene: si lo
 cambias en Spoolman, el script no lo pisa. Significado de cada campo: glosario.md.
 Solo usa la biblioteca estándar de Python.
@@ -31,6 +36,7 @@ UNIDADES = {"umbral_compra": "g"}
 UMBRAL_COMPRA_G = 150   # valor inicial; se puede cambiar por filamento en Spoolman y no se sobrescribe
 
 APLICAR = "--aplicar" in sys.argv
+ACTUALIZAR = "--actualizar" in sys.argv
 
 
 def api(method, path, body=None):
@@ -106,7 +112,7 @@ def main():
         if "id_catalogo" in extra:
             actuales[int(json.loads(extra["id_catalogo"]))] = fil
 
-    creados = actualizados = sin_cambios = 0
+    creados = actualizados = sin_cambios = distintos = 0
     for f in filas:
         cuerpo = {
             "name": f["nombre"],
@@ -136,14 +142,20 @@ def main():
             cuerpo["extra"]["umbral_compra"] = json.dumps(UMBRAL_COMPRA_G)   # solo si falta
         if any(extra_previo.get(k) != v for k, v in cuerpo["extra"].items()):
             cambios["extra"] = {**extra_previo, **cuerpo["extra"]}
-        if cambios:
+        if cambios and not ACTUALIZAR:
+            print(f"  [NO SE TOCA] {etiqueta}: en Spoolman (#{previo['id']}, «{previo['name']}») es distinto: {', '.join(cambios)}")
+            distintos += 1
+        elif cambios:
             escribir("PATCH", f"/filament/{previo['id']}", cambios,
                      f"actualizar {etiqueta}: {', '.join(cambios)}")
             actualizados += 1
         else:
             sin_cambios += 1
 
-    print(f"\nResumen: {creados} a crear, {actualizados} a actualizar, {sin_cambios} sin cambios.")
+    print(f"\nResumen: {creados} a crear, {actualizados} a actualizar, {sin_cambios} sin cambios, "
+          f"{distintos} distintos que no se tocan.")
+    if distintos:
+        print("Manda Spoolman. Para poner en ellos los datos del CSV: --actualizar.")
     if not APLICAR:
         print("Nada se ha escrito. Revisa la lista y repite con --aplicar.")
 

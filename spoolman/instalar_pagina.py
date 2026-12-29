@@ -4,7 +4,7 @@ v2 (25-12-2026): busca las versiones en pagina_bobinas/ y en pagina_bobinas/hist
 
 Uso (en esta carpeta, spoolman):
     python instalar_pagina.py          -> pregunta la versión (Intro = la más alta que haya)
-    python instalar_pagina.py 6.4      -> instala esa versión
+    python instalar_pagina.py 6.5      -> instala esa versión
 
 Qué hace, en este orden:
     1. Comprueba la carpeta pagina_bobina_vX del PC (en pagina_bobinas o en su historico) y la envía al servidor.
@@ -246,7 +246,7 @@ def numero(version):
 
 
 def versiones_en_pc():
-    """{'v6.4': carpeta}, de menor a mayor."""
+    """{'v6.5': carpeta}, de menor a mayor."""
     res = {}
     for sitio in DONDE:
         for c in sitio.glob("pagina_bobina_v*"):

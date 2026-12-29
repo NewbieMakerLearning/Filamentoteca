@@ -1,8 +1,8 @@
-# **PÁGINA DE BOBINAS Y PUENTE (V6.4)**
+# **PÁGINA DE BOBINAS Y PUENTE (V6.5)**
 
 Cómo instalar y actualizar la página de bobinas y el puente en tu servidor.
 
-- **Página de bobinas** (puerto 7913): lista con buscador, ficha de cada bobina, extrusores, trabajos y avisos. Los cambios piden un PIN.
+- **Página de bobinas** (puerto 7913): lista con buscador, alta de bobinas nuevas, ficha de cada una, extrusores, trabajos y avisos. Los cambios piden un PIN.
 - **Puente:** lee la impresora cada 2 s y descuenta en Spoolman al terminar cada impresión. Solo para la Flashforge Creator 5 Pro en modo «Solo LAN».
 - Los dos usan `config_pagina.ini` y guardan sus datos en `./data/`.
 
@@ -16,6 +16,11 @@ Se usa desde el móvil o el PC. Los pesos y trabajos de estas capturas son de ej
 |---|---|---|
 | ![Lista de bobinas agrupada por caja, con buscador](../../img/bobinas.png) | ![Ficha con los gramos que quedan, la tara y las fechas de secado y vacío](../../img/ficha.png) | ![Botones de carga, ubicación, báscula, secado y fin de la bobina](../../img/ficha_acciones.png) |
 | Todas las bobinas por caja, con lo que queda en cada una. Se busca por nombre, marca, material, caja o número. | Gramos que quedan, tara, dónde está, en qué extrusor y cuándo se secó. Cada ⓘ explica el dato. | Cargarla en un extrusor, cambiarla de caja, corregir el peso, anotar el secado o darla por acabada. Abajo, el historial, con «Deshacer» en la última acción. |
+
+| **Nueva bobina: elegir el filamento** | **Peso y sitio** | **Revisar antes de guardar** |
+|---|---|---|
+| ![Lista de filamentos ya usados y botón de referencia nueva](../../img/nueva.png) | ![Peso en báscula y caja donde se guarda](../../img/nueva_bobina.png) | ![Báscula, tara y filamento calculado](../../img/nueva_resumen.png) |
+| Se elige un filamento que ya has tenido o se crea uno nuevo. | El peso de la báscula y dónde la guardas. Solo salen las cajas libres. | Resta la tara y enseña el resultado. No guarda nada hasta pulsar «Dar de alta». |
 
 | **Extrusores** | **Elegir la bobina de un extrusor** | **Gastar retales juntos** |
 |---|---|---|
@@ -34,12 +39,12 @@ Se usa desde el móvil o el PC. Los pesos y trabajos de estas capturas son de ej
 
 ## **1. PRIMERA INSTALACIÓN**
 
-Antes tienes que tener [Spoolman en marcha y las bobinas dadas de alta](../../../spoolman/docs/INSTRUCCIONES.md). El servidor necesita Docker y Python 3.
+Antes tienes que tener [Spoolman en marcha](../../../spoolman/docs/INSTRUCCIONES.md). Las bobinas se dan de alta en la propia página o, si tienes muchas, de una vez con los CSV de esas instrucciones. El servidor necesita Docker y Python 3.
 
 1. **Copia la carpeta al servidor.** En Windows (PowerShell), desde la raíz del proyecto:
 
    ```
-   scp -P PUERTO -r pagina_bobinas\pagina_bobina_v6.4\pagina_bobina USUARIO@TU_IP:~/pagina_bobina
+   scp -P PUERTO -r pagina_bobinas\pagina_bobina_v6.5\pagina_bobina USUARIO@TU_IP:~/pagina_bobina
    ```
 
 2. **Crea la configuración**, en el servidor:
@@ -59,7 +64,7 @@ Antes tienes que tener [Spoolman en marcha y las bobinas dadas de alta](../../..
 3. **Arráncala:** `docker compose up -d --build`
 
 4. **Comprueba:**
-   - `http://TU_IP:7913` muestra tus bobinas y, al pie, «Página de bobina v6.4».
+   - `http://TU_IP:7913` muestra tus bobinas (ninguna si aún no las has dado de alta) y, al pie, «Página de bobina v6.5».
    - `docker compose logs puente --tail 20` dice «puente en marcha».
    - `http://TU_IP:7913/api/cajas` devuelve 20 cajas. Es lo que lee la pantalla.
 
@@ -98,6 +103,8 @@ Tras cambiarla: `docker compose restart`. `[coste]` se lee en cada envío y no l
 
 ## **4. QUÉ CONVIENE SABER**
 
+- **Tara de una bobina nueva:** si aún no has pesado un carrete vacío igual, se calcula con el peso nominal y queda como provisional, porque una bobina nueva no trae justo ese peso. Se corrige al pesar el carrete vacío en «Bobina acabada».
+- **Pantalla de las cajas:** una referencia nueva no sale en la Nextion hasta añadirla al [catálogo del firmware](../../../esphome/cajas/README.md). La página te da la línea.
 - **Descuento:** usa los gramos del laminador por extrusor y los contrasta con el contador de la impresora. Si no cuadran, no descuenta y deja el trabajo pendiente.
 - **Impresión cancelada:** con un solo extrusor descuenta la parte impresa. Si hubo relevo de bobina, queda pendiente para corregir con la báscula.
 - **Retales:** en «Extrusores» se marcan los que se relevan entre sí. Tienen que ser del mismo material y, en la impresora, del mismo tipo, color y calibración.

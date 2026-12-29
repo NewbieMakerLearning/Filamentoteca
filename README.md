@@ -24,7 +24,7 @@ El sistema tiene dos partes. **Puedes montar solo la primera.**
 > [!IMPORTANT]
 > El descuento automático solo se ha probado con la Creator 5 Pro: usa su API local. Con otra impresora sirven Spoolman, la página de bobinas y los gramos en la pantalla, pero los pesos se corrigen a mano con la báscula.
 
-La **página de bobinas** de la parte 2, con datos de ejemplo (todas las pantallas, en su [LEEME](pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/LEEME.md)):
+La **página de bobinas** de la parte 2, con datos de ejemplo (todas las pantallas, en su [LEEME](pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md)):
 
 | **Bobinas** | **Extrusores** | **Avisos** |
 |---|---|---|
@@ -71,7 +71,7 @@ La **página de bobinas** de la parte 2, con datos de ejemplo (todas las pantall
 **Parte 2: peso (opcional)**
 
 6. **Instala Spoolman** en el servidor y **da de alta tus bobinas** con la báscula: [INSTRUCCIONES.md](spoolman/docs/INSTRUCCIONES.md).
-7. **Instala la página de bobinas y el puente:** [LEEME de la página](pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/LEEME.md).
+7. **Instala la página de bobinas y el puente:** [LEEME de la página](pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md).
 8. **Pon en marcha el vigilante** en el PC: [INSTRUCCIONES.md](spoolman/docs/INSTRUCCIONES.md) §2.
 9. Programa la **copia de seguridad**: [backup_v1](spoolman/backup_v1/LEEME.md).
 
@@ -87,7 +87,7 @@ En los archivos, `TU_IP` es la IP de tu servidor e `IP_IMPRESORA`, la de tu impr
 | `spoolman/filamentos.csv`, `taras.csv` y `pesaje.csv` | Tus bobinas, para Spoolman | El `.csv.ejemplo` de cada uno |
 | `spoolman/alta_filamentos.py` y `alta_bobinas.py` | `TU_IP` al principio del script | Se editan directamente |
 | `spoolman/config.ini` | Dirección de la página y token, para el vigilante | [config.ini.ejemplo](spoolman/config.ini.ejemplo) |
-| `config_pagina.ini` (en la carpeta de la página) | Spoolman, impresora, márgenes y coste | [config_pagina.ini.ejemplo](pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/config_pagina.ini.ejemplo) |
+| `config_pagina.ini` (en la carpeta de la página) | Spoolman, impresora, márgenes y coste | [config_pagina.ini.ejemplo](pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/config_pagina.ini.ejemplo) |
 
 ---
 
@@ -115,7 +115,7 @@ En los archivos, `TU_IP` es la IP de tu servidor e `IP_IMPRESORA`, la de tu impr
 | [esphome/cajas/README.md](esphome/cajas/README.md) | Firmware del ESP32: instalación, alta de bobinas y materiales |
 | [LEEME_HMI_v2.md](Nextion/interfaz_hmi/LEEME_HMI_v2.md) | Interfaz de la Nextion |
 | [INSTRUCCIONES.md](spoolman/docs/INSTRUCCIONES.md) · [glosario.md](spoolman/docs/glosario.md) | Spoolman: instalación, alta de bobinas y uso diario · significado de cada campo |
-| [LEEME de la página](pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/LEEME.md) | Página de bobinas y puente: instalación y actualización |
+| [LEEME de la página](pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md) | Página de bobinas y puente: instalación y actualización |
 | [backup_v1](spoolman/backup_v1/LEEME.md) | Copia de seguridad diaria y restauración |
 
 ---

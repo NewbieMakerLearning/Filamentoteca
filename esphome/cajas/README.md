@@ -35,7 +35,7 @@ id;familia;material;corto;completo
 
 | **Columna** | **Qué poner** |
 |---|---|
-| `id` | Un número único. **No lo cambies ni lo reutilices nunca**, aunque borres la bobina: es lo que recuerda cada caja. Si usas Spoolman, es el mismo `id_catalogo` de `filamentos.csv` |
+| `id` | Un número único. **No lo cambies ni lo reutilices nunca**, aunque gastes la bobina. Si usas Spoolman, es el mismo `id_catalogo` de `filamentos.csv` |
 | `familia` | `PLA`, `PETG`, `ASA`, `ASA-CF` o `TPU` |
 | `material` | Clave de `materiales.h`, sin el `MAT_` del principio. Decide los umbrales y el secado |
 | `corto` | Nombre en la tarjeta. `\|` salta de línea: 3 líneas como máximo, de unos 15 caracteres |
@@ -110,10 +110,10 @@ Si la bobina aún no está en el catálogo, elige **Otro…** y escribe el nombr
 
 ## **AÑADIR UNA BOBINA MÁS ADELANTE**
 
-1. Añade su línea a `catalogo.csv` con un **id nuevo**.
+1. Añade su línea **al final** de `catalogo.csv` con un **id nuevo**. No borres ni reordenes las demás. Si das de alta la referencia en la página de bobinas, te da la línea ya escrita.
 2. `python generar_catalogo.py` → `OK`.
 3. Copia la carpeta al panel e instala por WiFi.
-4. Comprueba en la pantalla que el nombre corto se corta bien.
+4. Comprueba en la pantalla que el nombre corto se corta bien y revisa las cajas que estén en «Otro»: el ESP32 guarda la posición de la opción y pueden haber cambiado.
 
 Si usas Spoolman, dala de alta también allí con el mismo id: [INSTRUCCIONES.md](../../spoolman/docs/INSTRUCCIONES.md) §1.5.
 

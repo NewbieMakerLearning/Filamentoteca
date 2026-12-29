@@ -53,7 +53,9 @@ En el PC, en la carpeta `spoolman`:
 
 ---
 
-## **1. DAR DE ALTA TUS BOBINAS (SE PUEDE HACER POR TANDAS)**
+## **1. DAR DE ALTA TUS BOBINAS (CARGA INICIAL)**
+
+Esta sección da de alta muchas bobinas de una vez con tres archivos CSV. **Si tienes pocas, sáltatela:** instala la página de bobinas y dalas de alta allí, una a una (1.5).
 
 Son tres archivos, en este orden: qué filamentos tienes (`filamentos.csv`), cuánto pesa cada carrete vacío (`taras.csv`) y cuánto pesa cada bobina (`pesaje.csv`). Se separan con `;`; ábrelos con LibreOffice o con un editor de texto y guárdalos en CSV.
 
@@ -120,7 +122,14 @@ python alta_bobinas.py --aplicar
 
 - `--aplicar`: escribe en Spoolman. `alta_bobinas.py` crea además `etiquetas_nfc.csv`, una lista con la dirección de cada bobina en la página. No hace falta para nada más.
 
-Los dos scripts se pueden repetir cuantas veces quieras: no duplican nada.
+Los dos scripts se pueden repetir: no duplican nada y **no tocan lo que ya está en Spoolman**; solo dicen en qué difiere de los CSV (`NO SE TOCA`). Si durante la carga inicial corriges un CSV y quieres llevar el cambio a Spoolman, añade `--actualizar`:
+
+```
+python alta_bobinas.py --actualizar
+python alta_bobinas.py --aplicar --actualizar
+```
+
+No lo uses después: volvería a poner las taras de los CSV sobre las medidas con «Bobina acabada».
 
 ### **1.4 CÓMO LEER LA SALIDA**
 
@@ -128,61 +137,29 @@ Los dos scripts se pueden repetir cuantas veces quieras: no duplican nada.
 |---|---|---|
 | `Taras` | La tara calculada de cada grupo | Comprobar que son razonables |
 | `Pendientes` | Bobinas a las que les falta peso, tara de su grupo o, si son nuevas, ubicación | Nada urgente: se darán de alta cuando estén completas |
+| `[NO SE TOCA]` | Ya está en Spoolman con otros datos: manda Spoolman | Nada, salvo que estés corrigiendo la carga inicial (`--actualizar`, 1.3) |
 | `Avisos` | Algo raro, pero no bloquea (tara fuera de 100–350 g, neto mayor que el nominal) | Revisar el peso o el método |
 | `ERRORES` | No se escribe **nada** (caja ya ocupada, neto negativo, ubicación no válida…) | Corregir el CSV y repetir |
 | `[AVISO] ya tiene X g consumidos` | Bobina que ya se ha usado: el script no cambia su peso inicial | Corregir con la báscula desde la página de la bobina |
 
-### **1.5 AÑADIR UNA BOBINA COMPRADA DESPUÉS**
+### **1.5 AÑADIR UNA BOBINA EN LA PÁGINA**
 
-Primero mira en qué caso estás:
+Se hace en la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md), desde el PC o el móvil. No se toca ningún CSV.
 
-| **Caso** | **Situación** | **Qué archivos tocas** |
-|---|---|---|
-| A | La referencia (marca, gama y color) ya está en `filamentos.csv` y su grupo ya tiene tara medida (`vacia` o `nueva`) | Solo `pesaje.csv` |
-| B | El grupo existe, pero su tara está en blanco o es `provisional` | `taras.csv` y `pesaje.csv` |
-| C | El grupo no existe: marca o gama que no tenías | `filamentos.csv`, `taras.csv` y `pesaje.csv` |
+1. Pesa la bobina sin caja, bolsa ni desecante.
+2. «Bobinas» → **«Nueva bobina»** (pide el PIN).
+3. Elige la referencia en la lista. Salen todas las de Spoolman, también las que ya no tienen bobinas. Si no está, pulsa **«No está: referencia nueva»** y rellena marca, gama, color, material y peso nominal.
+   - **Carrete:** elige uno de los que ya tienes solo si el carrete vacío es el mismo (misma marca y modelo). Si no, «Carrete nuevo».
+   - **Nombre:** si lo dejas vacío es marca + gama + color. El perfil de Flash Studio tiene que empezar por ese nombre: **no pongas en él el diámetro de la boquilla**, que va solo en el perfil.
+4. Escribe el peso y elige dónde la guardas. Si el carrete no tiene tara medida, marca «Está sin empezar»: la tara se calcula con esa bobina y queda como provisional hasta que peses el carrete vacío.
+5. «Revisar», comprueba las cifras y «Dar de alta». Si falla la conexión, pulsa otra vez: no se duplica.
 
-Si la referencia es un color nuevo de un grupo que ya existe, añádela antes a `filamentos.csv` con ese `grupo_tara` (paso C.1) y sigue como caso A o B.
+Una bobina empezada de un carrete sin ninguna tara no se puede dar de alta: no se sabe cuánto filamento queda.
 
-**Caso A: grupo con tara**
+Si la referencia es nueva y va a una caja seca, la página da la línea para el catálogo de la pantalla ([esphome/cajas/README.md](../../esphome/cajas/README.md), «Añadir una bobina más adelante»).
 
-1. Pesa la bobina nueva sin abrir, sin caja, sin bolsa y sin desecante.
-2. En `pesaje.csv`, copia una fila de la misma referencia (`id_catalogo`, `filamento`, `grupo_tara`) y ponle un `n` que no se haya usado nunca (el mayor + 1).
-3. Rellena `peso_bruto_g` y `ubicacion`.
-4. `python alta_bobinas.py`, revisa la salida y repite con `--aplicar`.
-
-**No toques `taras.csv`**: la tara ya está medida, y una línea `nueva` más la cambiaría por el error de llenado de esta bobina.
-
-**Caso B: grupo sin tara o con tara provisional**
-
-1. Pesa la bobina nueva sin abrir, sin caja, sin bolsa y sin desecante.
-2. En `taras.csv`, en la fila del grupo: `metodo` = `nueva` y `peso_medido_g` = lo que has pesado.
-3. Sigue con los pasos 2–4 del caso A.
-4. En la salida, sección `Taras`: la tara del grupo debe quedar entre 100 y 350 g.
-
-Ejemplo: bruto 1177,6 g − nominal 1000 g = tara 177,6 g.
-
-**Caso C: grupo nuevo**
-
-1. **`filamentos.csv`**: añade una fila para la referencia con un `id_catalogo` nuevo, el nombre del filamento y un `grupo_tara` nuevo (marca + gama). Rellena el resto de columnas igual que las filas de esa marca o de ese material.
-   - El nombre debe ser el mismo que pondrás al principio del perfil de Flash Studio.
-2. **`taras.csv`**: añade una fila para el grupo nuevo con el mismo nombre de `grupo_tara`.
-   - `peso_nominal_g`: el filamento que indica el fabricante (normalmente 1000 g; 750 g o 500 g en algunas bobinas).
-   - `metodo` = `nueva` y `peso_medido_g` = la bobina sin abrir.
-3. **`pesaje.csv`**: añade la fila de la bobina como en el caso A (pasos 2–3).
-4. Ejecuta en este orden:
-
-```
-python alta_filamentos.py
-python alta_filamentos.py --aplicar
-python alta_bobinas.py
-python alta_bobinas.py --aplicar
-```
-
-- `alta_filamentos.py`: primero crea el filamento en Spoolman. Sin él, `alta_bobinas.py` da el error `id_catalogo X no existe en Spoolman`.
-- Cada script primero sin nada (modo prueba) y, si la salida es correcta, con `--aplicar`.
-
-5. Si es una referencia que vas a guardar en las cajas, añádela también al catálogo de la pantalla Nextion con el mismo `id_catalogo` ([esphome/cajas/README.md](../../esphome/cajas/README.md), «Añadir una bobina más adelante»).
+> [!IMPORTANT]
+> Da de alta cada bobina en un solo sitio. Si la das de alta en la página y después rellenas su fila en `pesaje.csv`, `alta_bobinas.py` la crearía otra vez.
 
 ---
 
@@ -190,7 +167,7 @@ python alta_bobinas.py --aplicar
 
 ### **PONER EN MARCHA EL VIGILANTE (UNA SOLA VEZ)**
 
-Después de instalar la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/LEEME.md):
+Después de instalar la [página de bobinas](../../pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md):
 
 1. Copia `config.ini.ejemplo` como `config.ini`. Pon `TU_IP` y el token, que está en `~/pagina_bobina/data/token_api.txt` del servidor.
 2. `python vigilante.py --prueba` abre un aviso de ejemplo.
@@ -225,7 +202,7 @@ Después de instalar la [página de bobinas](../../pagina_bobinas/pagina_bobina_
 
 ### **ACTUALIZAR LA PÁGINA**
 
-`python instalar_pagina.py`, en la carpeta `spoolman`. Pasos en el [LEEME de la página](../../pagina_bobinas/pagina_bobina_v6.4/pagina_bobina/LEEME.md).
+`python instalar_pagina.py`, en la carpeta `spoolman`. Pasos en el [LEEME de la página](../../pagina_bobinas/pagina_bobina_v6.5/pagina_bobina/LEEME.md).
 
 ---
 
@@ -235,4 +212,4 @@ Después de instalar la [página de bobinas](../../pagina_bobinas/pagina_bobina_
 |---|---|---|
 | `No se puede conectar con Spoolman` | Servidor apagado, contenedor parado o el PC no está en la red de casa | Encender el servidor; en él: `cd ~/spoolman` y `docker compose up -d` |
 | `id_catalogo X no existe en Spoolman` | El filamento no está en Spoolman | Ejecutar `python alta_filamentos.py --aplicar` |
-| `grupo_tara no coincide con Spoolman` | Se cambió el grupo en un CSV y no en el otro | Dejar el mismo grupo en `filamentos.csv` y `pesaje.csv` y repetir `alta_filamentos.py` |
+| `grupo_tara no coincide con Spoolman` | Se cambió el grupo en un CSV y no en el otro | Dejar el mismo grupo en `filamentos.csv` y `pesaje.csv` y repetir `alta_filamentos.py --aplicar --actualizar` |

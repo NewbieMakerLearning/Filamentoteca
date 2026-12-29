@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Nueva bobina{% endblock %}
+{% block contenido %}
+<h1>Nueva bobina</h1>
+<p>¿De qué filamento es? Si ya lo has tenido, elígelo en la lista.</p>
+<a class="boton" href="{{ url_for('nueva_referencia') }}">No está: referencia nueva</a>
+<form class="buscador" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar: nombre, marca, material…" aria-label="Buscar referencia">
+</form>
+{% if filas %}
+<ul class="lista">
+{% for f in filas %}
+  <li><a class="bobina" href="{{ url_for('nueva_bobina', id_filamento=f.ref) }}">
+    <span class="muestra{% if not f.color %} sin-color{% endif %}"{% if f.color %} style="background-color:#{{ f.color }}"{% endif %} aria-hidden="true"></span>
+    <span>{{ f.nombre }}<span class="datos">{{ f.material }}</span></span>
+    <span class="g"><span class="datos">{% if f.activas %}{{ f.activas }} bobina{{ 's' if f.activas > 1 }}{% else %}ninguna{% endif %}</span></span></a></li>
+{% endfor %}
+</ul>
+{% else %}<p class="nota">Ninguna referencia coincide.</p>{% endif %}
+<p><a href="{{ url_for('lista') }}">← Bobinas</a></p>
+{% endblock %}

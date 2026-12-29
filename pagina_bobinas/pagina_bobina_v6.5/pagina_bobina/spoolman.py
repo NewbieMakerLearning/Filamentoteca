@@ -24,7 +24,8 @@ class Spoolman:
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
-            raise ErrorSpoolman(f"Spoolman respondió {e.code} en {ruta}")
+            motivo = e.read().decode("utf-8", "replace")[:200] if e.code in (400, 422) else ""
+            raise ErrorSpoolman(f"Spoolman respondió {e.code} en {ruta}" + (f": {motivo}" if motivo else ""))
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             raise ErrorSpoolman(f"Spoolman no responde ({e})")
 
@@ -43,13 +44,37 @@ class Spoolman:
         """PATCH: solo los campos indicados (used_weight, location, archived...)."""
         return self._peticion("PATCH", f"/spool/{id_bobina}", cambios)
 
-    def campos(self):
-        """Claves de los campos extra de bobina que existen en Spoolman."""
-        return {c.get("key") for c in (self._peticion("GET", "/field/spool") or [])}
+    def campos(self, entidad="spool"):
+        """Claves de los campos extra que existen en Spoolman. entidad: "spool" (bobina) o "filament"."""
+        return {c.get("key") for c in (self._peticion("GET", f"/field/{entidad}") or [])}
 
-    def crear_campo(self, clave, nombre, orden=0):
-        return self._peticion("POST", f"/field/spool/{clave}",
-                              {"name": nombre, "field_type": "text", "order": orden})
+    def crear_campo(self, clave, nombre, orden=0, tipo="text", entidad="spool", unidad=None):
+        cuerpo = {"name": nombre, "field_type": tipo, "order": orden}
+        if unidad:
+            cuerpo["unit"] = unidad
+        return self._peticion("POST", f"/field/{entidad}/{clave}", cuerpo)
+
+    # v6.5: alta de bobinas
+    def filamentos(self):
+        return self._peticion("GET", "/filament") or []
+
+    def fabricantes(self):
+        return self._peticion("GET", "/vendor") or []
+
+    def _crear(self, ruta, cuerpo):
+        r = self._peticion("POST", ruta, cuerpo)
+        if not r or "id" not in r:
+            raise ErrorSpoolman(f"Spoolman no ha confirmado el alta en {ruta}")
+        return r
+
+    def crear_fabricante(self, nombre):
+        return self._crear("/vendor", {"name": nombre})
+
+    def crear_filamento(self, cuerpo):
+        return self._crear("/filament", cuerpo)
+
+    def crear_bobina(self, cuerpo):
+        return self._crear("/spool", cuerpo)
 
     def usar(self, id_bobina, gramos):
         """PUT /use: resta gramos de la bobina."""

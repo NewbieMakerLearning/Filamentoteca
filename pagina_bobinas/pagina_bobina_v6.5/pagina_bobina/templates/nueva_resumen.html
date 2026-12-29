@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Revisar bobina nueva{% endblock %}
+{% block contenido %}
+<h1>Revisa antes de guardar</h1>
+<p class="sub">{{ nombre }}</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% for a in c.avisos %}<p class="error">{{ a }}</p>{% endfor %}
+{% if gemela %}<p class="error">Ya hay una igual sin gastar y con el mismo peso. Sigue solo si es otra bobina.</p>{% endif %}
+<dl>
+  <dt>Báscula</dt><dd>{{ g(c.bruto) }}</dd>
+  <dt>Tara</dt><dd>− {{ g(c.tara) }}{% if c.provisional %} (PROVISIONAL){% endif %}<br><small class="nota">{{ c.origen }}</small></dd>
+  <dt>Filamento</dt><dd>{{ g(c.neto) }}</dd>
+  <dt>Guardar en</dt><dd>{{ ubicacion }}</dd>
+</dl>
+{% if c.provisional %}<p class="nota">La tara se corrige al pesar el carrete vacío, en «Bobina acabada».</p>{% endif %}
+{% if ref %}
+<h2>Referencia nueva</h2>
+<dl>
+  <dt>Marca</dt><dd>{{ ref.marca }}</dd>
+  <dt>Material</dt><dd>{{ ref.material }}</dd>
+  <dt>Densidad</dt><dd>{{ ('%g' % ref.densidad)|replace('.', ',') }} g/cm³{% if ref.densidad_de %}<br><small class="nota">{{ ref.densidad_de }}</small>{% endif %}</dd>
+  <dt>Peso nominal</dt><dd>{{ g(nominal, 0) }}</dd>
+  <dt>Grupo de tara</dt><dd>{{ ref.grupo }}</dd>
+</dl>
+{% endif %}
+{% if iguales %}<p class="nota">Ya tienes de esta referencia: {% for b in iguales %}{{ ', ' if not loop.first }}#{{ b.id }} ({{ g(b.restante, 0) }}, {{ b.ubicacion }}){% endfor %}.</p>{% endif %}
+<form method="post" action="{{ url_for('nueva_guardar') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="visto" value="{{ visto }}">
+  {% for k, x in v.items() %}<input type="hidden" name="{{ k }}" value="{{ x }}">
+  {% endfor %}
+  <button class="boton principal" type="submit" name="confirmar" value="1">Dar de alta</button>
+  <button class="boton" type="submit" name="volver" value="1">Cambiar datos</button>
+</form>
+{% endblock %}
